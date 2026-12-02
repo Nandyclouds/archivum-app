@@ -5,12 +5,15 @@ venv/
 .env
 data/*.db
 data/*.db-journal
+data/users/*/*.db
+data/users/*/*.db-journal
 data/archivo/*
 !data/archivo/.gitkeep
 data/perfil/*
 !data/perfil/.gitkeep
 *.egg-info/
 .pytest_cache/
+frontend_dist.zip
 
 # Mockups de diseño de referencia, no hacen falta para correr la app
 Archivum - standalone.html
