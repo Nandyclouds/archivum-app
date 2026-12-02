@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app import stats
 from app.database import Base
-from app.models import Coleccion, Fandom, Fic, Lectura, Resena, Ship
+from app.models import Coleccion, DiaLectura, Fandom, Fic, Lectura, Resena, Ship
 
 
 @pytest.fixture()
@@ -295,6 +295,50 @@ def test_racha_dias_lectura(session):
 
 def test_racha_dias_lectura_vacia(session):
     assert stats.racha_dias_lectura(session) == 0
+
+
+def test_racha_dias_lectura_cuenta_dias_marcados_a_mano(session):
+    """Un fic largo sin terminar no deja fecha_fin — el botón 'Leí hoy'
+    (tabla dias_lectura) es lo que evita que esos días se caigan de la
+    racha."""
+    session.add_all(
+        [
+            DiaLectura(fecha=datetime.date(2026, 8, 18)),
+            DiaLectura(fecha=datetime.date(2026, 8, 19)),
+        ]
+    )
+    session.commit()
+
+    assert stats.racha_dias_lectura(session) == 2
+
+
+def test_racha_dias_lectura_combina_terminados_y_marcados_a_mano(session):
+    fic = _make_fic(session, ao3_id="1", titulo="A", word_count=100, complete=True, fandom="F")
+    session.add_all(
+        [
+            # 18 y 19 marcados a mano (todavía leyendo un fic largo),
+            # 20 es el día que lo terminó -> fecha_fin.
+            DiaLectura(fecha=datetime.date(2026, 8, 18)),
+            DiaLectura(fecha=datetime.date(2026, 8, 19)),
+            Lectura(fic_id=fic.id, estado="leido", fecha_fin=datetime.date(2026, 8, 20)),
+        ]
+    )
+    session.commit()
+
+    assert stats.racha_dias_lectura(session) == 3
+
+
+def test_racha_dias_lectura_mismo_dia_marcado_y_terminado_no_duplica(session):
+    fic = _make_fic(session, ao3_id="1", titulo="A", word_count=100, complete=True, fandom="F")
+    session.add_all(
+        [
+            DiaLectura(fecha=datetime.date(2026, 8, 20)),
+            Lectura(fic_id=fic.id, estado="leido", fecha_fin=datetime.date(2026, 8, 20)),
+        ]
+    )
+    session.commit()
+
+    assert stats.racha_dias_lectura(session) == 1
 
 
 def test_coleccion_fics_join(session):

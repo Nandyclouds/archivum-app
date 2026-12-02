@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
-from app.models import Coleccion, Fandom, Fic, FicFandom, FicShip, Lectura, Resena, Ship
+from app.models import Coleccion, DiaLectura, Fandom, Fic, FicFandom, FicShip, Lectura, Resena, Ship
 
 
 @dataclass
@@ -216,21 +216,29 @@ def conteo_por_estado_lectura(session: Session) -> dict[str, int]:
 
 
 def racha_dias_lectura(session: Session) -> int:
-    """Días consecutivos con al menos una lectura terminada, terminando en
-    el día de lectura más reciente registrado (no necesariamente hoy).
+    """Días consecutivos con al menos un día "contado" como lectura,
+    terminando en el día más reciente registrado (no necesariamente hoy).
+
+    Un día cuenta por dos caminos, que se combinan:
+    - Terminaste un fic ese día (`Lectura.fecha_fin` con estado 'leido').
+    - Lo marcaste a mano con el botón "Leí hoy" (tabla `dias_lectura`) —
+      para los días metida en un fic largo que todavía no terminaste, que
+      si no quedarían afuera de la racha hasta el día que lo termines.
 
     OJO: `fecha_fin` muchas veces es una aproximación, no la fecha exacta en
     que se terminó de leer (ver `importer.apply_bookmark_tags`: cuando un tag
     "Leídos <año>" no coincide con el año del bookmark real, se aproxima al
-    1 de julio de ese año). Esta racha es tan precisa como esas fechas.
+    1 de julio de ese año). Esta racha es tan precisa como esas fechas (y,
+    para los días marcados a mano, como precisa seas marcando el botón).
     """
-    fechas = (
+    fechas_terminadas = (
         session.query(Lectura.fecha_fin)
         .filter(Lectura.estado == "leido", Lectura.fecha_fin.isnot(None))
         .distinct()
         .all()
     )
-    dias = sorted({f[0] for f in fechas}, reverse=True)
+    fechas_marcadas = session.query(DiaLectura.fecha).distinct().all()
+    dias = sorted({f[0] for f in fechas_terminadas} | {f[0] for f in fechas_marcadas}, reverse=True)
     if not dias:
         return 0
     racha = 1

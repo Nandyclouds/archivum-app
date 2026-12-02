@@ -10,6 +10,11 @@ import { Estrellas } from "../components/Estrellas";
 import { EstrellasInput } from "../components/EstrellasInput";
 import { InfoPopover } from "../components/InfoPopover";
 import { abrirEnNavegadorExterno } from "../lib/abrirExterno";
+import {
+  CamposFicManual,
+  valoresInicialesFicManual,
+  payloadDesdeValoresFicManual,
+} from "../components/CamposFicManual";
 
 function hoyISO() {
   return new Date().toISOString().slice(0, 10);
@@ -37,6 +42,7 @@ export function FicDetalle() {
           {t("ficDetalle.por", { autor: f.autor })}
           {f.restricted && " 🔒"}
           {f.deleted_detected_at && ` · ${t("ficDetalle.borradoEnAo3")}`}
+          {f.origen === "manual" && ` · ${t("ficManual.agregadoAMano")}`}
         </p>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
@@ -68,9 +74,11 @@ export function FicDetalle() {
         {f.summary && <p>{f.summary}</p>}
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <a className="arv-btn arv-btn-secondary" href={f.url} target="_blank" rel="noreferrer">
-            {t("ficDetalle.verEnAo3")}
-          </a>
+          {f.url && (
+            <a className="arv-btn arv-btn-secondary" href={f.url} target="_blank" rel="noreferrer">
+              {f.origen === "manual" ? t("ficDetalle.verLink") : t("ficDetalle.verEnAo3")}
+            </a>
+          )}
           {snapshot && (
             <button
               className="arv-btn arv-btn-secondary"
@@ -79,14 +87,81 @@ export function FicDetalle() {
               {t("ficDetalle.verCopiaArchivada")}
             </button>
           )}
-          <DescargarEpub fic={f} epub={epub} />
+          {f.origen !== "manual" && <DescargarEpub fic={f} epub={epub} />}
         </div>
       </div>
 
+      {f.origen === "manual" && <EditarFicManual fic={f} onChange={fic.reload} />}
       <EstadoLectura fic={f} lecturas={lecturas} onChange={fic.reload} />
       <MiResena fic={f} resena={ultimaResena} onChange={fic.reload} />
       <MisColecciones fic={f} onChange={fic.reload} />
       <MisEtiquetas fic={f} onChange={fic.reload} />
+    </div>
+  );
+}
+
+function EditarFicManual({ fic, onChange }) {
+  const { t } = useTranslation();
+  const [abierto, setAbierto] = useState(false);
+  const [valores, setValores] = useState(() => valoresInicialesFicManual(fic));
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState(null);
+
+  if (!abierto) {
+    return (
+      <button
+        type="button"
+        className="arv-btn arv-btn-secondary arv-btn-compacto"
+        style={{ marginBottom: 10 }}
+        onClick={() => {
+          setValores(valoresInicialesFicManual(fic));
+          setAbierto(true);
+        }}
+      >
+        {t("ficManual.editar")}
+      </button>
+    );
+  }
+
+  async function guardar() {
+    if (!valores.titulo.trim()) {
+      setError(t("ficManual.tituloRequerido"));
+      return;
+    }
+    setGuardando(true);
+    setError(null);
+    try {
+      await api.fics.actualizarManual(fic.id, payloadDesdeValoresFicManual(valores));
+      setAbierto(false);
+      onChange();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <div className="arv-card">
+      <h3>{t("ficManual.editarTitulo")}</h3>
+      <CamposFicManual valores={valores} set={setValores} />
+      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+        <button className="arv-btn" disabled={guardando} onClick={guardar}>
+          {guardando ? t("ficManual.guardando") : t("ficManual.guardar")}
+        </button>
+        <button
+          type="button"
+          className="arv-btn arv-btn-secondary arv-btn-compacto"
+          disabled={guardando}
+          onClick={() => {
+            setAbierto(false);
+            setError(null);
+          }}
+        >
+          {t("ficManual.cancelar")}
+        </button>
+      </div>
+      {error && <p style={{ color: "var(--color-accent)" }}>{error}</p>}
     </div>
   );
 }

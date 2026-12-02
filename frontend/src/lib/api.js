@@ -92,6 +92,10 @@ export const api = {
     list: (params = {}) => request(`/fics?${buildQuery(params)}`),
     get: (id) => request(`/fics/${id}`),
     opcionesFiltro: () => request("/fics/opciones-filtro"),
+    // Fics que no vienen de AO3 (origen="manual") — ver POST/PATCH /fics.
+    crearManual: (payload) => request("/fics", { method: "POST", body: JSON.stringify(payload) }),
+    actualizarManual: (id, payload) =>
+      request(`/fics/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
   },
   ao3: {
     // Síncrono: tarda ~10s reales (login + fetch, con el rate limit de 4s
@@ -287,6 +291,11 @@ export const api = {
     estadoLectura: () => request("/stats/estado-lectura"),
     relecturas: (limite = 10) => request(`/stats/relecturas?limite=${limite}`),
     ratingPorFandom: () => request("/stats/rating-por-fandom"),
+    // Botón "Leí hoy" en Perfil, para que la racha cuente los días en que
+    // seguís leyendo un fic largo que todavía no terminaste.
+    marcarDiaLectura: (fecha) =>
+      request("/stats/dias-lectura", { method: "POST", body: JSON.stringify({ fecha: fecha ?? null }) }),
+    desmarcarDiaLectura: (fecha) => request(`/stats/dias-lectura/${fecha}`, { method: "DELETE" }),
   },
   masivo: {
     colecciones: (ficIds, coleccionId) =>

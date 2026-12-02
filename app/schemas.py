@@ -84,6 +84,17 @@ class LecturaUpdate(BaseModel):
         return v
 
 
+class DiaLecturaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    fecha: datetime.date
+
+
+class DiaLecturaCreate(BaseModel):
+    # Si no mandás fecha, se marca hoy.
+    fecha: datetime.date | None = None
+
+
 class ResenaImagenOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -138,7 +149,8 @@ class ColeccionResumen(BaseModel):
 class FicListItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    ao3_id: str
+    ao3_id: str | None = None
+    origen: str = "ao3"
     titulo: str
     autor: str
     url: str
@@ -188,6 +200,82 @@ class FicDetail(FicListItem):
     @classmethod
     def _split_pipe_fields(cls, v):
         return _split_pipe(v)
+
+
+RATINGS_VALIDOS = {"General Audiences", "Teen And Up Audiences", "Mature", "Explicit", "Not Rated"}
+
+
+class FicManualCreate(BaseModel):
+    """Para cargar a mano un fic que no está en AO3 (otro sitio, un PDF que
+    te pasaron, etc.) — ver POST /fics. No tiene ao3_id: no hay una obra en
+    AO3 de la que el importador pueda volver a pedir sus datos, así que todo
+    lo que no cargues acá se queda en blanco (y podés corregirlo después con
+    PATCH /fics/{id})."""
+
+    titulo: str = Field(min_length=1, max_length=500)
+    autor: str = Field(min_length=1, max_length=255)
+    url: str | None = Field(default=None, max_length=1000)
+    fandoms: list[str] = []
+    ships: list[str] = []
+    word_count: int = Field(default=0, ge=0)
+    chapters_published: int = Field(default=1, ge=1)
+    chapters_total: int | None = Field(default=None, ge=1)
+    complete: bool = False
+    rating: str | None = None
+    categorias: list[str] = []
+    warnings: list[str] = []
+    idioma: str | None = Field(default=None, max_length=60)
+    summary: str | None = None
+
+    @field_validator("rating")
+    @classmethod
+    def _rating_valido(cls, v: str | None) -> str | None:
+        if v is not None and v not in RATINGS_VALIDOS:
+            raise ValueError(f"rating debe ser uno de {sorted(RATINGS_VALIDOS)}")
+        return v
+
+    @field_validator("fandoms", "ships", "categorias", "warnings", mode="before")
+    @classmethod
+    def _limpiar_lista(cls, v):
+        if v is None:
+            return []
+        return [s.strip() for s in v if s and s.strip()]
+
+
+class FicManualUpdate(BaseModel):
+    """Edición de un fic de origen manual. A diferencia de uno de AO3 (cuya
+    metadata la pisa siempre el importador), acá sí dejamos editar todo —
+    es la única forma de corregir un dato que cargaste mal, porque no hay
+    ninguna página de AO3 contra la cual re-sincronizar."""
+
+    titulo: str | None = Field(default=None, min_length=1, max_length=500)
+    autor: str | None = Field(default=None, min_length=1, max_length=255)
+    url: str | None = Field(default=None, max_length=1000)
+    fandoms: list[str] | None = None
+    ships: list[str] | None = None
+    word_count: int | None = Field(default=None, ge=0)
+    chapters_published: int | None = Field(default=None, ge=1)
+    chapters_total: int | None = Field(default=None, ge=1)
+    complete: bool | None = None
+    rating: str | None = None
+    categorias: list[str] | None = None
+    warnings: list[str] | None = None
+    idioma: str | None = Field(default=None, max_length=60)
+    summary: str | None = None
+
+    @field_validator("rating")
+    @classmethod
+    def _rating_valido(cls, v: str | None) -> str | None:
+        if v is not None and v not in RATINGS_VALIDOS:
+            raise ValueError(f"rating debe ser uno de {sorted(RATINGS_VALIDOS)}")
+        return v
+
+    @field_validator("fandoms", "ships", "categorias", "warnings", mode="before")
+    @classmethod
+    def _limpiar_lista(cls, v):
+        if v is None:
+            return None
+        return [s.strip() for s in v if s and s.strip()]
 
 
 class ListaFicOut(BaseModel):

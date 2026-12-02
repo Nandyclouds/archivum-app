@@ -151,7 +151,12 @@ class Fic(Base):
     __tablename__ = "fics"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    ao3_id: Mapped[str] = mapped_column(String(50), unique=True, index=True)
+    # None para fics cargados a mano (origen="manual"): no tienen una obra
+    # real en AO3 de la que sacar este id, así que el importador/sync los
+    # tiene que saltar en vez de intentar pedirle la página a AO3.
+    ao3_id: Mapped[str | None] = mapped_column(String(50), unique=True, index=True, nullable=True)
+    # 'ao3' (default, llegó por el importador) | 'manual' (lo cargaste vos)
+    origen: Mapped[str] = mapped_column(String(10), default="ao3", server_default="ao3", index=True)
 
     titulo: Mapped[str] = mapped_column(String(500))
     autor: Mapped[str] = mapped_column(String(255))
@@ -253,6 +258,20 @@ class Lectura(Base):
     es_relectura: Mapped[bool] = mapped_column(Boolean, default=False)
 
     fic: Mapped[Fic] = relationship(back_populates="lecturas")
+
+
+class DiaLectura(Base):
+    """Un check-in manual de 'hoy leí' (botón en Perfil), para que la racha
+    cuente los días en que estás metida en un fic largo que todavía no
+    terminaste — `racha_dias_lectura` hoy solo mira `Lectura.fecha_fin`, que
+    no existe hasta que marcás el fic como 'leído'. No depende de ningún fic
+    en particular: es solo "este día conté como día de lectura"."""
+
+    __tablename__ = "dias_lectura"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fecha: Mapped[datetime.date] = mapped_column(Date, unique=True, index=True)
+    creado_en: Mapped[datetime.datetime] = mapped_column(DateTime, default=_utcnow)
 
 
 class Resena(Base):

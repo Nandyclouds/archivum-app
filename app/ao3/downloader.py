@@ -136,6 +136,7 @@ def download_all_unarchived(
     sin_epub_conocidos = _cargar_sin_epub(archivo_dir)
     fics = (
         db.query(Fic)
+        .filter(Fic.ao3_id.isnot(None))
         .filter(Fic.deleted_detected_at.is_(None))
         .filter(~Fic.id.in_(db.query(ya_archivados.c.fic_id)))
         .all()

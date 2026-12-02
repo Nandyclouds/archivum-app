@@ -688,6 +688,34 @@ function BubbleLongitud({ datos }) {
   );
 }
 
+function BotonLeiHoy({ marcado, onCambio }) {
+  const { t } = useTranslation();
+  const [enCurso, setEnCurso] = useState(false);
+
+  async function alternar() {
+    setEnCurso(true);
+    try {
+      const hoy = new Date().toISOString().slice(0, 10);
+      if (marcado) await api.stats.desmarcarDiaLectura(hoy);
+      else await api.stats.marcarDiaLectura();
+      onCambio();
+    } finally {
+      setEnCurso(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={`arv-boton-lei-hoy${marcado ? " marcado" : ""}`}
+      onClick={alternar}
+      disabled={enCurso}
+    >
+      {marcado ? `✓ ${t("perfil.leiHoyMarcado")}` : t("perfil.leiHoy")}
+    </button>
+  );
+}
+
 function Graficos() {
   const { t } = useTranslation();
   const porAnio = useFetch(() => api.stats.palabrasPorAnio(), [], "stats-por-anio");
@@ -777,6 +805,7 @@ function Graficos() {
                   {resumen.data.racha_dias === 1 ? t("perfil.diaSeguido") : t("perfil.diasSeguidos")}
                 </div>
               </div>
+              <BotonLeiHoy marcado={resumen.data.racha_hoy_marcada} onCambio={resumen.reload} />
             </div>
           )}
         </div>

@@ -917,3 +917,111 @@ def test_borrar_archivo(client, db_session, tmp_path):
 def test_borrar_archivo_inexistente(client):
     r = client.delete("/api/archivos/999")
     assert r.status_code == 404
+
+
+def test_crear_fic_manual(client, db_session):
+    r = client.post(
+        "/api/fics",
+        json={
+            "titulo": "Un fic que no está en AO3",
+            "autor": "Alguien",
+            "url": "https://ejemplo.com/historia",
+            "fandoms": ["Fandom Manual"],
+            "ships": ["A/B"],
+            "chapters_published": 3,
+            "chapters_total": 10,
+            "word_count": 12000,
+            "rating": "Teen And Up Audiences",
+            "categorias": ["F/F"],
+            "warnings": ["No Archive Warnings Apply"],
+        },
+    )
+    assert r.status_code == 201
+    data = r.json()
+    assert data["ao3_id"] is None
+    assert data["origen"] == "manual"
+    assert data["titulo"] == "Un fic que no está en AO3"
+    assert [f["nombre"] for f in data["fandoms"]] == ["Fandom Manual"]
+    assert [s["nombre"] for s in data["ships"]] == ["A/B"]
+    assert data["categorias"] == ["F/F"]
+    assert data["warnings"] == ["No Archive Warnings Apply"]
+
+    # Aparece listado igual que uno de AO3.
+    listado = client.get("/api/fics").json()
+    assert any(f["id"] == data["id"] for f in listado)
+
+
+def test_crear_fic_manual_sin_url_ni_capitulos_usa_defaults(client, db_session):
+    r = client.post("/api/fics", json={"titulo": "Mínimo", "autor": "Alguien"})
+    assert r.status_code == 201
+    data = r.json()
+    assert data["url"] == ""
+    assert data["chapters_published"] == 1
+    assert data["complete"] is False
+    assert data["word_count"] == 0
+
+
+def test_crear_fic_manual_rating_invalido(client, db_session):
+    r = client.post("/api/fics", json={"titulo": "X", "autor": "Y", "rating": "Inventado"})
+    assert r.status_code == 422
+
+
+def test_editar_fic_manual(client, db_session):
+    creado = client.post("/api/fics", json={"titulo": "Original", "autor": "Alguien"}).json()
+
+    r = client.patch(
+        f"/api/fics/{creado['id']}",
+        json={"titulo": "Corregido", "complete": True, "word_count": 5000, "fandoms": ["Nuevo Fandom"]},
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["titulo"] == "Corregido"
+    assert data["complete"] is True
+    assert data["word_count"] == 5000
+    assert [f["nombre"] for f in data["fandoms"]] == ["Nuevo Fandom"]
+
+
+def test_no_se_puede_editar_un_fic_de_ao3_con_el_endpoint_manual(client, db_session):
+    fic = _crear_fic(db_session, ao3_id="12345")
+
+    r = client.patch(f"/api/fics/{fic.id}", json={"titulo": "Intento de edición"})
+    assert r.status_code == 400
+
+
+def test_editar_fic_manual_inexistente(client, db_session):
+    r = client.patch("/api/fics/999", json={"titulo": "X"})
+    assert r.status_code == 404
+
+
+def test_marcar_y_desmarcar_dia_lectura(client, db_session):
+    hoy = datetime.date.today().isoformat()
+
+    r = client.post("/api/stats/dias-lectura", json={})
+    assert r.status_code == 201
+    assert r.json()["fecha"] == hoy
+
+    resumen = client.get("/api/stats/resumen").json()
+    assert resumen["racha_hoy_marcada"] is True
+    assert resumen["racha_dias"] >= 1
+
+    # Marcar de nuevo el mismo día no duplica ni rompe nada.
+    r2 = client.post("/api/stats/dias-lectura", json={})
+    assert r2.status_code == 201
+    assert r2.json()["id"] == r.json()["id"]
+
+    r3 = client.delete(f"/api/stats/dias-lectura/{hoy}")
+    assert r3.status_code == 204
+
+    resumen2 = client.get("/api/stats/resumen").json()
+    assert resumen2["racha_hoy_marcada"] is False
+
+
+def test_desmarcar_dia_lectura_inexistente(client, db_session):
+    r = client.delete("/api/stats/dias-lectura/2020-01-01")
+    assert r.status_code == 404
+
+
+def test_marcar_dia_lectura_con_fecha_especifica(client, db_session):
+    r = client.post("/api/stats/dias-lectura", json={"fecha": "2026-08-18"})
+    assert r.status_code == 201
+    assert r.json()["fecha"] == "2026-08-18"

@@ -1,10 +1,14 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import stats as stats_module
 from app.database import get_session
+from app.models import DiaLectura
+from app.schemas import DiaLecturaCreate, DiaLecturaOut
 from app.stats import PeriodoPalabras
 
 router = APIRouter(prefix="/stats", tags=["stats"])
@@ -14,7 +18,36 @@ router = APIRouter(prefix="/stats", tags=["stats"])
 def resumen(anio: int | None = None, db: Session = Depends(get_session)):
     datos = stats_module.resumen_general(db, anio=anio)
     datos["racha_dias"] = stats_module.racha_dias_lectura(db)
+    hoy = datetime.date.today()
+    datos["racha_hoy_marcada"] = (
+        db.query(DiaLectura).filter(DiaLectura.fecha == hoy).one_or_none() is not None
+    )
     return datos
+
+
+@router.post("/dias-lectura", response_model=DiaLecturaOut, status_code=201)
+def marcar_dia_lectura(payload: DiaLecturaCreate, db: Session = Depends(get_session)):
+    """Botón 'Leí hoy' en Perfil — marca un día como día de lectura aunque
+    no hayas terminado ningún fic, para que cuente en la racha. Idempotente:
+    marcar dos veces el mismo día no rompe nada."""
+    fecha = payload.fecha or datetime.date.today()
+    dia = db.query(DiaLectura).filter(DiaLectura.fecha == fecha).one_or_none()
+    if dia is None:
+        dia = DiaLectura(fecha=fecha)
+        db.add(dia)
+        db.commit()
+        db.refresh(dia)
+    return dia
+
+
+@router.delete("/dias-lectura/{fecha}", status_code=204)
+def desmarcar_dia_lectura(fecha: datetime.date, db: Session = Depends(get_session)):
+    """Deshace un check-in de 'Leí hoy' marcado por error."""
+    dia = db.query(DiaLectura).filter(DiaLectura.fecha == fecha).one_or_none()
+    if dia is None:
+        raise HTTPException(status_code=404, detail="Ese día no estaba marcado.")
+    db.delete(dia)
+    db.commit()
 
 
 @router.get("/fic-mas-largo")

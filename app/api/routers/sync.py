@@ -145,8 +145,10 @@ def credenciales_ao3(cuenta: Cuenta = Depends(get_cuenta_actual)):
 
 @router.get("/known-ids")
 def known_ids(db: Session = Depends(get_session)):
-    """IDs de fics que ya tenemos, para que el sync de bookmarks se salte los conocidos."""
-    ids = [row[0] for row in db.query(Fic.ao3_id).all()]
+    """IDs de fics que ya tenemos, para que el sync de bookmarks se salte los
+    conocidos. Deja afuera los fics manuales (ao3_id None): no vienen de AO3,
+    así que no tiene sentido que el sync los compare contra nada."""
+    ids = [row[0] for row in db.query(Fic.ao3_id).filter(Fic.ao3_id.isnot(None)).all()]
     return {"ao3_ids": ids}
 
 
@@ -160,6 +162,7 @@ def fics_incompletos(stale_days: int = 3, db: Session = Depends(get_session)):
         days=stale_days
     )
     query = db.query(Fic.ao3_id).filter(
+        Fic.ao3_id.isnot(None),
         Fic.complete.is_(False),
         Fic.deleted_detected_at.is_(None),
         (Fic.ultima_revision.is_(None)) | (Fic.ultima_revision < limite),

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.ao3 import downloader
 from app.ao3.client import RequestFailedError, SessionRequestLimitReached
+from app.ao3.parser import infer_ship_tipo
 from app.api.ao3_session import build_authenticated_client
 from app.api.serializers import to_archivo_out, to_detail, to_list_item
 from app.auth import get_cuenta_actual
@@ -35,6 +36,8 @@ from app.schemas import (
     EtiquetaPersonalOut,
     FicDetail,
     FicListItem,
+    FicManualCreate,
+    FicManualUpdate,
     LecturaCreate,
     LecturaOut,
     LecturaUpdate,
@@ -51,6 +54,63 @@ def _get_fic_or_404(db: Session, fic_id: int) -> Fic:
     if fic is None:
         raise HTTPException(status_code=404, detail="Fic no encontrado")
     return fic
+
+
+def _get_or_create(db: Session, model, nombre: str, **extra):
+    obj = db.query(model).filter_by(nombre=nombre).one_or_none()
+    if obj is None:
+        obj = model(nombre=nombre, **extra)
+        db.add(obj)
+        db.flush()
+    return obj
+
+
+@router.post("", response_model=FicDetail, status_code=201)
+def crear_fic_manual(payload: FicManualCreate, db: Session = Depends(get_session)):
+    """Carga a mano un fic que no está en AO3. Sin ao3_id: nada acá se va a
+    volver a sincronizar solo, así que lo que escribas es lo que queda hasta
+    que lo edites con PATCH /fics/{id}."""
+    datos = payload.model_dump(exclude={"fandoms", "ships", "categorias", "warnings", "url"})
+    fic = Fic(
+        **datos,
+        origen="manual",
+        url=payload.url or "",
+        categorias="|".join(payload.categorias) or None,
+        warnings="|".join(payload.warnings) or None,
+    )
+    fic.fandoms = [_get_or_create(db, Fandom, n) for n in payload.fandoms]
+    fic.ships = [_get_or_create(db, Ship, n, tipo=infer_ship_tipo(n)) for n in payload.ships]
+    db.add(fic)
+    db.commit()
+    db.refresh(fic)
+    return to_detail(fic)
+
+
+@router.patch("/{fic_id}", response_model=FicDetail)
+def actualizar_fic_manual(fic_id: int, payload: FicManualUpdate, db: Session = Depends(get_session)):
+    """Solo para fics de origen='manual' — los de AO3 se corrigen re-
+    sincronizando, no desde acá (si no, el próximo sync pisaría el cambio de
+    todas formas)."""
+    fic = _get_fic_or_404(db, fic_id)
+    if fic.origen != "manual":
+        raise HTTPException(
+            status_code=400,
+            detail="Este fic viene de AO3: se corrige re-sincronizándolo, no editándolo acá.",
+        )
+    datos = payload.model_dump(exclude_unset=True, exclude={"fandoms", "ships", "categorias", "warnings"})
+    for campo, valor in datos.items():
+        setattr(fic, campo, valor)
+    if payload.fandoms is not None:
+        fic.fandoms = [_get_or_create(db, Fandom, n) for n in payload.fandoms]
+    if payload.ships is not None:
+        fic.ships = [_get_or_create(db, Ship, n, tipo=infer_ship_tipo(n)) for n in payload.ships]
+    if payload.categorias is not None:
+        fic.categorias = "|".join(payload.categorias) or None
+    if payload.warnings is not None:
+        fic.warnings = "|".join(payload.warnings) or None
+    db.commit()
+    db.refresh(fic)
+    return to_detail(fic)
 
 
 @router.get("", response_model=list[FicListItem])

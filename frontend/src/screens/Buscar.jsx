@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import { Cargando, ErrorCarga, Vacio } from "../components/EstadoCarga";
 import { ConEmoji } from "../components/ConEmoji";
 import { ImportarPorUrl } from "../components/ImportarPorUrl";
+import { AgregarFicManual } from "../components/AgregarFicManual";
 import { MultiSelect } from "../components/MultiSelect";
 import { SelectorDesplegable } from "../components/SelectorDesplegable";
 import { FilaFicSeleccionable } from "../components/FilaFicSeleccionable";
@@ -152,6 +153,9 @@ export function Buscar() {
   return (
     <div>
       <ImportarPorUrl />
+      <div style={{ marginBottom: 10 }}>
+        <AgregarFicManual onAgregado={fics.reload} />
+      </div>
       <input
         className="arv-input"
         placeholder={t("buscar.buscarPlaceholder")}

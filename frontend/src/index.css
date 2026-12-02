@@ -677,6 +677,25 @@ a {
   font-size: 11px;
   opacity: 0.85;
 }
+.arv-boton-lei-hoy {
+  margin-top: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-surface) 45%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 16%, transparent);
+  color: var(--color-surface);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-body);
+  cursor: pointer;
+  width: 100%;
+}
+.arv-boton-lei-hoy:disabled { opacity: 0.6; cursor: default; }
+.arv-boton-lei-hoy.marcado {
+  background: var(--color-surface);
+  color: var(--color-accent);
+  border-color: var(--color-surface);
+}
 
 .arv-favoritos-grid {
   display: grid;

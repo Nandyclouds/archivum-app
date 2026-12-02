@@ -656,7 +656,9 @@ def run_wips_import(
     result = ImportRunResult(tipo="wips")
     novedades_para_mail: list[dict] = []
 
-    query = db.query(Fic).filter(Fic.complete.is_(False), Fic.deleted_detected_at.is_(None))
+    query = db.query(Fic).filter(
+        Fic.ao3_id.isnot(None), Fic.complete.is_(False), Fic.deleted_detected_at.is_(None)
+    )
     if stale_days is not None:
         limite = _utcnow() - datetime.timedelta(days=stale_days)
         query = query.filter((Fic.ultima_revision.is_(None)) | (Fic.ultima_revision < limite))
@@ -705,7 +707,7 @@ def check_deleted(
     refresca sus metadatos."""
 
     result = ImportRunResult(tipo="check-deleted")
-    query = db.query(Fic).filter(Fic.deleted_detected_at.is_(None))
+    query = db.query(Fic).filter(Fic.ao3_id.isnot(None), Fic.deleted_detected_at.is_(None))
     if stale_days is not None:
         limite = _utcnow() - datetime.timedelta(days=stale_days)
         query = query.filter((Fic.ultima_revision.is_(None)) | (Fic.ultima_revision < limite))
