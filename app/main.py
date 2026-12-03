@@ -229,6 +229,23 @@ FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 if FRONTEND_DIST.exists():
     app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="frontend-assets")
 
+    # Sin esto, un deploy nuevo puede no notarse del lado del cliente: los
+    # archivos bajo /assets llevan el hash del contenido en el nombre (los
+    # genera Vite así), así que esos se pueden cachear para siempre — un
+    # build nuevo simplemente pide otro nombre de archivo. Todo lo demás acá
+    # (index.html, sw.js, manifest.webmanifest, workbox-*.js) NO tiene hash
+    # en el nombre, así que tiene que pedirse siempre de nuevo: si el
+    # navegador o la PWA lo cachea, se queda mostrando la versión vieja
+    # aunque el servidor ya tenga la nueva (pasó en la práctica).
+    @app.middleware("http")
+    async def _cache_control_estaticos(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/assets/"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif not request.url.path.startswith("/api"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
     # Catch-all al final: cualquier ruta que no sea /api ni un asset conocido
     # (manifest, iconos, service worker) cae a index.html para que React
     # Router la resuelva del lado del cliente. Tiene que ser la ÚLTIMA ruta
