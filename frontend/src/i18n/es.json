@@ -39,6 +39,8 @@
     "faltanDatos": "Completa todos los campos."
   },
   "importarPorUrl": {
+    "abrir": "+ Importar por link",
+    "cancelar": "Cancelar",
     "titulo": "Importar por link",
     "info": "Pega la URL de un fic de AO3 para agregarlo a tu biblioteca. Funciona incluso con fics restringidos, usando tu sesión. Corre en GitHub Actions, así que puede tardar unos minutos en aparecer.",
     "placeholder": "https://archiveofourown.org/works/...",
@@ -214,6 +216,9 @@
     "sinResultados": "No encontré fics con esos filtros.",
     "completos": "Completos",
     "wip": "WIP",
+    "grupoHistoria": "Historia",
+    "grupoClasificacion": "Clasificación",
+    "grupoArchivo": "Archivo",
     "estadoLabel": {
       "leido": "Leídos",
       "leyendo": "Leyendo",

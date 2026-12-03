@@ -39,6 +39,8 @@
     "faltanDatos": "Fill in all the fields."
   },
   "importarPorUrl": {
+    "abrir": "+ Import by link",
+    "cancelar": "Cancel",
     "titulo": "Import by link",
     "info": "Paste an AO3 fic's URL and it gets added to your library. Works with locked fics too, since it uses your logged-in session. The import runs on GitHub Actions (not on this server), so it takes anywhere from one to a few minutes — it won't show up instantly.",
     "placeholder": "https://archiveofourown.org/works/...",
@@ -214,6 +216,9 @@
     "sinResultados": "No fics found with those filters.",
     "completos": "Completed",
     "wip": "WIP",
+    "grupoHistoria": "Story",
+    "grupoClasificacion": "Classification",
+    "grupoArchivo": "Archive",
     "estadoLabel": {
       "leido": "Read",
       "leyendo": "Reading",

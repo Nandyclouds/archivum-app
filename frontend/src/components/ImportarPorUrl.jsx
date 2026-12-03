@@ -5,6 +5,7 @@ import { InfoPopover } from "./InfoPopover";
 
 export function ImportarPorUrl() {
   const { t } = useTranslation();
+  const [abierto, setAbierto] = useState(false);
   const [url, setUrl] = useState("");
   const [estado, setEstado] = useState("idle"); // idle | cargando | disparado | error
   const [error, setError] = useState(null);
@@ -21,6 +22,14 @@ export function ImportarPorUrl() {
       setEstado("error");
       setError(err.message);
     }
+  }
+
+  if (!abierto) {
+    return (
+      <button type="button" className="arv-btn arv-btn-secondary arv-btn-compacto" onClick={() => setAbierto(true)}>
+        {t("importarPorUrl.abrir")}
+      </button>
+    );
   }
 
   return (
@@ -43,6 +52,18 @@ export function ImportarPorUrl() {
       </div>
       {estado === "disparado" && <p className="arv-muted">{t("importarPorUrl.enCamino")}</p>}
       {error && <p style={{ color: "var(--color-accent)" }}>{error}</p>}
+      <button
+        type="button"
+        className="arv-btn arv-btn-secondary arv-btn-compacto"
+        style={{ marginTop: 10 }}
+        onClick={() => {
+          setAbierto(false);
+          setError(null);
+          setUrl("");
+        }}
+      >
+        {t("importarPorUrl.cancelar")}
+      </button>
     </div>
   );
 }
