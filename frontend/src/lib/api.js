@@ -250,6 +250,28 @@ export const api = {
           method: "PUT",
           body: JSON.stringify({ fic_ids: ficIds }),
         }),
+      setIlustracion: (ficId, tipo) =>
+        request(`/perfil/favoritos/${ficId}/ilustracion`, { method: "PUT", body: JSON.stringify({ tipo }) }),
+      subirImagen: async (ficId, archivo) => {
+        const formData = new FormData();
+        formData.append("archivo", archivo);
+        const token = getToken();
+        const response = await fetch(`${API_BASE}/perfil/favoritos/${ficId}/imagen`, {
+          method: "POST",
+          headers: token ? { "X-Archivum-Token": token } : {},
+          body: formData,
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(`${response.status}: ${body.detail ?? response.statusText}`);
+        }
+        return response.json();
+      },
+      imagenUrl: (ficId) => {
+        const token = getToken();
+        const query = token ? `?token=${encodeURIComponent(token)}` : "";
+        return `${API_BASE}/perfil/imagen/favorito/${ficId}${query}`;
+      },
     },
   },
   recomendaciones: {

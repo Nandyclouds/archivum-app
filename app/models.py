@@ -472,6 +472,10 @@ class PerfilConfig(Base):
     # ahí). CSV en orden, ej. "12,45,3,89". None = todavía no eligió ninguno,
     # se sigue mostrando el fallback alfabético de siempre.
     favoritos_destacados: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Qué ilustración mostrar en el arco de cada tarjeta de Favoritos, por
+    # fic_id. JSON, ej. {"12": {"tipo": "ninguna"}, "45": {"tipo": "custom",
+    # "ext": ".png"}} — un fic que no aparece acá usa el default ("flor").
+    favoritos_ilustraciones: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Gifs chiquitos y opcionales para decorar el perfil — se suben desde
     # Ajustes, nunca desde la pantalla de Perfil (que solo los muestra si ya
     # están puestos, sin invitar a completar los que faltan).

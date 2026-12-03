@@ -7,6 +7,7 @@ un perfil social.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -195,6 +196,23 @@ def _parse_destacados(raw: str | None) -> list[int]:
     return [int(x) for x in raw.split(",") if x]
 
 
+# Qué dibujar en el arco de cada tarjeta de Favoritos: "flor" (default, no
+# se guarda nada) | "ninguna" (color sólido de siempre, sin ilustración) |
+# "custom" (imagen propia subida por la usuaria, con su ruta en disco).
+def _parse_ilustraciones(raw: str | None) -> dict[int, dict]:
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    return {int(fic_id): info for fic_id, info in data.items()}
+
+
+def _guardar_ilustraciones(config: PerfilConfig, ilustraciones: dict[int, dict]) -> None:
+    config.favoritos_ilustraciones = json.dumps(ilustraciones) if ilustraciones else None
+
+
 @router.get("/favoritos")
 def listar_favoritos(db: Session = Depends(get_session)):
     coleccion = _get_coleccion_favoritos(db)
@@ -213,10 +231,20 @@ def listar_favoritos(db: Session = Depends(get_session)):
         # Nadie eligió destacados todavía: fallback de siempre, alfabético.
         visibles = todos[:FAVORITOS_VISIBLES]
 
+    ilustraciones = _parse_ilustraciones(config.favoritos_ilustraciones if config else None)
+
+    def _con_ilustracion(f: Fic) -> dict:
+        return {
+            "fic_id": f.id,
+            "titulo": f.titulo,
+            "autor": f.autor,
+            "ilustracion": ilustraciones.get(f.id, {"tipo": "flor"}),
+        }
+
     return {
         "coleccion_id": coleccion.id,
         "total": len(todos),
-        "fics": [{"fic_id": f.id, "titulo": f.titulo, "autor": f.autor} for f in visibles[:FAVORITOS_VISIBLES]],
+        "fics": [_con_ilustracion(f) for f in visibles[:FAVORITOS_VISIBLES]],
         "todos": [{"fic_id": f.id, "titulo": f.titulo, "autor": f.autor} for f in todos],
         "destacados_ids": [i for i in destacados_ids if i in fics_por_id],
     }
@@ -275,6 +303,89 @@ def quitar_favorito(fic_id: int, db: Session = Depends(get_session)):
     if fic is not None and fic in coleccion.fics:
         coleccion.fics.remove(fic)
         db.commit()
+
+
+def _id_valido_en_favoritos(db: Session, fic_id: int) -> bool:
+    coleccion = _get_coleccion_favoritos(db)
+    return coleccion is not None and any(f.id == fic_id for f in coleccion.fics)
+
+
+class IlustracionUpdate(BaseModel):
+    tipo: str
+
+
+@router.put("/favoritos/{fic_id}/ilustracion")
+def actualizar_ilustracion_favorito(fic_id: int, payload: IlustracionUpdate, db: Session = Depends(get_session)):
+    """Elegir qué va en el arco de esa tarjeta: la flor de siempre, color
+    sólido sin ilustración, o (ver subir_imagen_favorito) una imagen propia."""
+    if payload.tipo not in ("flor", "ninguna"):
+        raise HTTPException(status_code=422, detail="Tipo de ilustración inválido.")
+    if not _id_valido_en_favoritos(db, fic_id):
+        raise HTTPException(status_code=404, detail="Ese fic no está en Favoritos.")
+
+    config = _get_or_create_config(db)
+    ilustraciones = _parse_ilustraciones(config.favoritos_ilustraciones)
+    anterior = ilustraciones.get(fic_id)
+    if anterior and anterior.get("tipo") == "custom" and anterior.get("ruta"):
+        ruta_vieja = Path(anterior["ruta"])
+        if ruta_vieja.is_file():
+            ruta_vieja.unlink()
+
+    if payload.tipo == "flor":
+        ilustraciones.pop(fic_id, None)
+    else:
+        ilustraciones[fic_id] = {"tipo": "ninguna"}
+    _guardar_ilustraciones(config, ilustraciones)
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/favoritos/{fic_id}/imagen")
+async def subir_imagen_favorito(
+    fic_id: int,
+    archivo: UploadFile = File(...),
+    db: Session = Depends(get_session),
+    cuenta: Cuenta = Depends(get_cuenta_actual),
+):
+    if archivo.content_type not in TIPOS_PERMITIDOS:
+        raise HTTPException(status_code=415, detail="Formato no soportado (usá JPG, PNG o WEBP).")
+    if not _id_valido_en_favoritos(db, fic_id):
+        raise HTTPException(status_code=404, detail="Ese fic no está en Favoritos.")
+    contenido = await archivo.read()
+    if len(contenido) > TAMANO_MAXIMO:
+        raise HTTPException(status_code=413, detail="La imagen pesa más de 8MB.")
+
+    config = _get_or_create_config(db)
+    ilustraciones = _parse_ilustraciones(config.favoritos_ilustraciones)
+    anterior = ilustraciones.get(fic_id)
+    if anterior and anterior.get("tipo") == "custom" and anterior.get("ruta"):
+        ruta_vieja = Path(anterior["ruta"])
+        if ruta_vieja.is_file():
+            ruta_vieja.unlink()
+
+    perfil_dir = settings.perfil_dir(cuenta.id)
+    perfil_dir.mkdir(parents=True, exist_ok=True)
+    extension = TIPOS_PERMITIDOS[archivo.content_type]
+    ruta = perfil_dir / f"favorito_{fic_id}{extension}"
+    ruta.write_bytes(contenido)
+
+    ilustraciones[fic_id] = {"tipo": "custom", "ruta": str(ruta)}
+    _guardar_ilustraciones(config, ilustraciones)
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/imagen/favorito/{fic_id}")
+def obtener_imagen_favorito(fic_id: int, db: Session = Depends(get_session)):
+    config = db.get(PerfilConfig, 1)
+    ilustraciones = _parse_ilustraciones(config.favoritos_ilustraciones if config else None)
+    datos = ilustraciones.get(fic_id)
+    if not datos or datos.get("tipo") != "custom" or not datos.get("ruta"):
+        raise HTTPException(status_code=404, detail="Ese favorito no tiene imagen propia.")
+    ruta = Path(datos["ruta"])
+    if not ruta.is_file():
+        raise HTTPException(status_code=410, detail="La imagen ya no está en el disco.")
+    return FileResponse(ruta)
 
 
 @router.get("/imagen/{tipo}")

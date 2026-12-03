@@ -11,6 +11,12 @@ import { FilaFicSeleccionable } from "../components/FilaFicSeleccionable";
 import { ResumenFic } from "../components/ResumenFic";
 import { BarraAccionesMasivas } from "../components/BarraAccionesMasivas";
 import { useSeleccionMultiple } from "../lib/useSeleccionMultiple";
+import flor01 from "../assets/ilustraciones/flor_01.png";
+import flor02 from "../assets/ilustraciones/flor_02.png";
+import flor03 from "../assets/ilustraciones/flor_03.png";
+import flor05 from "../assets/ilustraciones/flor_05.png";
+import flor07 from "../assets/ilustraciones/flor_07.png";
+import flor09 from "../assets/ilustraciones/flor_09.png";
 
 // Degradé derivado del color de acento actual (el que elijas en Ajustes),
 // no colores fijos — color-mix() lee la custom property en vivo, así que
@@ -21,6 +27,13 @@ const PALETA_FAVORITOS = [
   "color-mix(in srgb, var(--color-accent) 40%, var(--color-surface))",
   "color-mix(in srgb, var(--color-accent) 22%, var(--color-surface))",
 ];
+
+// Rotación fija de flores por fic_id (no por posición): así una tarjeta no
+// cambia de flor solo porque reordenaste los destacados.
+const FLORES_FAVORITOS = [flor01, flor02, flor03, flor05, flor07, flor09];
+function florPara(ficId) {
+  return FLORES_FAVORITOS[ficId % FLORES_FAVORITOS.length];
+}
 
 export function Perfil() {
   const { t } = useTranslation();
@@ -504,6 +517,16 @@ function Favoritos() {
     }
   }
 
+  async function guardarTipoIlustracion(ficId, tipo) {
+    await api.perfil.favoritos.setIlustracion(ficId, tipo);
+    favoritos.reload();
+  }
+
+  async function subirImagenIlustracion(ficId, archivo) {
+    await api.perfil.favoritos.subirImagen(ficId, archivo);
+    favoritos.reload();
+  }
+
   const lista = favoritos.data?.fics ?? [];
   const total = favoritos.data?.total ?? 0;
   const coleccionId = favoritos.data?.coleccion_id;
@@ -583,14 +606,13 @@ function Favoritos() {
       <>
       <div className="arv-favoritos-grid">
         {lista.map((f, i) => (
-          <Link key={f.fic_id} to={`/fics/${f.fic_id}`} className="arv-favorito-card">
-            <div className="arv-favorito-arco" style={{ background: PALETA_FAVORITOS[i % 4] }} />
-            <div className="arv-favorito-texto">
-              <span className="arv-favorito-titulo">{f.titulo}</span>
-              <span className="arv-favorito-linea" />
-              <span className="arv-favorito-autor">{t("perfil.porAutor", { autor: f.autor })}</span>
-            </div>
-          </Link>
+          <TarjetaFavorito
+            key={f.fic_id}
+            f={f}
+            index={i}
+            onGuardarTipo={guardarTipoIlustracion}
+            onSubirImagen={subirImagenIlustracion}
+          />
         ))}
         {lista.length < 4 && (
           <div className="arv-favorito-add" onClick={() => setBuscando(true)}>
@@ -621,6 +643,96 @@ function Favoritos() {
         </div>
       )}
       </>
+      )}
+    </div>
+  );
+}
+
+function TarjetaFavorito({ f, index, onGuardarTipo, onSubirImagen }) {
+  const { t } = useTranslation();
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const [subiendo, setSubiendo] = useState(false);
+  const inputRef = useRef(null);
+  const tipo = f.ilustracion?.tipo ?? "flor";
+
+  async function elegir(nuevoTipo) {
+    setMenuAbierto(false);
+    try {
+      await onGuardarTipo(f.fic_id, nuevoTipo);
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  async function subirArchivo(archivo) {
+    if (!archivo) return;
+    setSubiendo(true);
+    try {
+      await onSubirImagen(f.fic_id, archivo);
+      setMenuAbierto(false);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSubiendo(false);
+    }
+  }
+
+  return (
+    <div className="arv-favorito-card">
+      <Link to={`/fics/${f.fic_id}`} className="arv-favorito-card-link">
+        <div
+          className="arv-favorito-arco"
+          style={tipo === "ninguna" ? { background: PALETA_FAVORITOS[index % 4], opacity: 0.55 } : undefined}
+        >
+          {tipo === "flor" && <img className="arv-favorito-arco-img" src={florPara(f.fic_id)} alt="" />}
+          {tipo === "custom" && (
+            <img
+              className="arv-favorito-arco-img arv-favorito-arco-custom"
+              src={api.perfil.favoritos.imagenUrl(f.fic_id)}
+              alt=""
+            />
+          )}
+        </div>
+        <div className="arv-favorito-texto">
+          <span className="arv-favorito-titulo">{f.titulo}</span>
+          <span className="arv-favorito-linea" />
+          <span className="arv-favorito-autor">{t("perfil.porAutor", { autor: f.autor })}</span>
+        </div>
+      </Link>
+
+      <button
+        type="button"
+        className="arv-favorito-editar-ilustracion"
+        aria-label={t("perfil.editarIlustracion")}
+        onClick={(e) => {
+          e.preventDefault();
+          setMenuAbierto(true);
+        }}
+      >
+        <Pencil size={10} />
+      </button>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => subirArchivo(e.target.files[0])}
+      />
+
+      {menuAbierto && (
+        <div className="arv-hoja-fondo" onClick={() => setMenuAbierto(false)}>
+          <div className="arv-hoja" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => elegir("flor")}>{t("perfil.ilustracionFlor")}</button>
+            <button onClick={() => elegir("ninguna")}>{t("perfil.ilustracionNinguna")}</button>
+            <button disabled={subiendo} onClick={() => inputRef.current.click()}>
+              {t("perfil.ilustracionPropia")}
+            </button>
+            <button className="cancelar" onClick={() => setMenuAbierto(false)}>
+              {t("common.cancelar")}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

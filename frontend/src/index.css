@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Manrope:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@800&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Manrope:wght@400;500;600;700&display=swap");
 
 :root {
   --color-bg: #f5ead8;
@@ -11,7 +11,10 @@
   --color-accent-2: #7c8c56;
   --color-accent-soft: #f0d9c8;
   --color-accent-2-soft: #e2e8cf;
-  --font-display: "Fraunces", "Georgia", serif;
+  --font-display: "Poppins", system-ui, sans-serif;
+  /* Fraunces es solo para el Wrapped (ver .arv-wrapped más abajo) — el
+     resto de la app se queda con Caprasimo. */
+  --font-display-wrapped: "Fraunces", "Georgia", serif;
   --font-body: "Manrope", system-ui, -apple-system, sans-serif;
   --radius-lg: 20px;
   --radius-pill: 999px;
@@ -56,7 +59,11 @@ body,
 
 body {
   margin: 0;
-  background: var(--color-bg);
+  /* Grano de papel sutil (puro CSS, sin imagen pesada) para que el fondo
+     crema no se sienta tan "pantalla plana". */
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/></svg>"),
+    var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
 }
@@ -131,6 +138,26 @@ a {
   background: transparent;
   color: var(--color-text-muted);
   text-decoration: none;
+}
+
+.arv-tab-icon {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask-image: var(--arv-tab-icon-img);
+  mask-image: var(--arv-tab-icon-img);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+.arv-tab-icon-grande {
+  width: 20px;
+  height: 20px;
 }
 
 .arv-tab-badge {
@@ -708,18 +735,53 @@ a {
   border-radius: 10px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  padding: 9px 6px;
+  overflow: hidden;
+}
+.arv-favorito-card-link {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  padding: 9px 6px;
   text-decoration: none;
   color: var(--color-text);
-  overflow: hidden;
 }
 .arv-favorito-arco {
   flex: 0 0 34%;
   border-radius: 50% 50% 6px 6px;
   margin-bottom: 7px;
-  opacity: 0.55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--color-accent-soft);
+}
+.arv-favorito-arco-img {
+  width: 68%;
+  height: 68%;
+  object-fit: contain;
+}
+.arv-favorito-arco-img.arv-favorito-arco-custom {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.arv-favorito-editar-ilustracion {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 2;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  opacity: 0.85;
+  cursor: pointer;
 }
 .arv-favorito-texto {
   display: flex;
@@ -1662,6 +1724,7 @@ select.arv-input {
   background: #15111c;
   display: flex;
   flex-direction: column;
+  --font-display: var(--font-display-wrapped);
 }
 
 .arv-wrapped-controles {
