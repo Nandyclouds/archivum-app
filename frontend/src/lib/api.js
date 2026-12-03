@@ -291,6 +291,7 @@ export const api = {
     estadoLectura: () => request("/stats/estado-lectura"),
     relecturas: (limite = 10) => request(`/stats/relecturas?limite=${limite}`),
     ratingPorFandom: () => request("/stats/rating-por-fandom"),
+    wrapped: (anio) => request(`/stats/wrapped${anio ? `?anio=${anio}` : ""}`),
     // Botón "Leí hoy" en Perfil, para que la racha cuente los días en que
     // seguís leyendo un fic largo que todavía no terminaste.
     marcarDiaLectura: (fecha) =>

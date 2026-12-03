@@ -17,6 +17,7 @@ import { Novedades } from "./screens/Novedades";
 import { Compartir } from "./screens/Compartir";
 import { Recomendar } from "./screens/Recomendar";
 import { Recomendacion } from "./screens/Recomendacion";
+import { Wrapped } from "./screens/Wrapped";
 
 function AppShell() {
   const location = useLocation();
@@ -24,16 +25,21 @@ function AppShell() {
   // sin el título ni la barra encima empujándola — la barra se muestra
   // fija abajo en su lugar, para no perder la forma de navegar.
   const esPerfil = location.pathname === "/";
+  // El Wrapped es una experiencia aparte, a pantalla completa (sin topbar
+  // ni barra de abajo): se sale con su propio botón de cerrar, no
+  // navegando a otra pestaña.
+  const esWrapped = location.pathname === "/wrapped";
+  const inmersiva = esPerfil || esWrapped;
 
   return (
     <div className="arv-app">
-      {!esPerfil && (
+      {!inmersiva && (
         <header className="arv-topbar">
           <h1>Archivum</h1>
           <NavBar />
         </header>
       )}
-      <main className={`arv-main${esPerfil ? " arv-main-full-bleed" : ""}`}>
+      <main className={`arv-main${inmersiva ? " arv-main-full-bleed" : ""}`}>
         <Routes>
           <Route path="/" element={<Perfil />} />
           <Route path="/ajustes" element={<Ajustes />} />
@@ -48,6 +54,7 @@ function AppShell() {
           <Route path="/novedades" element={<Novedades />} />
           <Route path="/compartir" element={<Compartir />} />
           <Route path="/recomendar" element={<Recomendar />} />
+          <Route path="/wrapped" element={<Wrapped />} />
         </Routes>
       </main>
       {esPerfil && <NavBar className="arv-navbar-abajo" minimal />}

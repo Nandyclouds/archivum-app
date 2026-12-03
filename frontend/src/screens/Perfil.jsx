@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpDown, Pencil, Settings, User } from "lucide-react";
+import { ArrowUpDown, Pencil, Settings, Sparkles, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useFetch } from "../lib/useFetch";
 import { api } from "../lib/api";
@@ -43,6 +43,7 @@ export function Perfil() {
     <div>
       <CabeceraPerfil perfil={perfil} />
       <Identidad perfil={perfil} />
+      <BannerWrapped />
       <Favoritos />
       <CitaFavorita perfil={perfil} />
       <Graficos />
@@ -685,6 +686,19 @@ function BubbleLongitud({ datos }) {
         ))}
       </div>
     </>
+  );
+}
+
+function BannerWrapped() {
+  const { t } = useTranslation();
+  return (
+    <Link to="/wrapped" className="arv-banner-wrapped">
+      <Sparkles size={18} />
+      <div>
+        <strong>{t("wrapped.entrar")}</strong>
+        <p>{t("wrapped.entradaSubtitulo")}</p>
+      </div>
+    </Link>
   );
 }
 

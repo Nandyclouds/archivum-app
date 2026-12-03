@@ -13,7 +13,19 @@ from dataclasses import dataclass
 from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
-from app.models import Coleccion, DiaLectura, Fandom, Fic, FicFandom, FicShip, Lectura, Resena, Ship
+from app.models import (
+    Coleccion,
+    DiaLectura,
+    Fandom,
+    Fic,
+    FicFandom,
+    FicShip,
+    FicTagAdicional,
+    Lectura,
+    Resena,
+    Ship,
+    TagAdicional,
+)
 
 
 @dataclass
@@ -165,20 +177,27 @@ def ratio_wip_vs_completos(session: Session) -> dict[str, int]:
     return conteo
 
 
-def total_relecturas(session: Session) -> int:
-    return session.query(func.count(Lectura.id)).filter(Lectura.es_relectura.is_(True)).scalar()
+def total_relecturas(session: Session, anio: int | None = None) -> int:
+    query = session.query(func.count(Lectura.id)).filter(Lectura.es_relectura.is_(True))
+    if anio is not None:
+        query = query.filter(
+            Lectura.fecha_fin.isnot(None), func.strftime("%Y", Lectura.fecha_fin) == str(anio)
+        )
+    return query.scalar()
 
 
-def relecturas_por_fic(session: Session, limite: int = 10) -> list[tuple[str, int]]:
+def relecturas_por_fic(session: Session, limite: int = 10, anio: int | None = None) -> list[tuple[str, int]]:
     """Fics más releídos, de más a menos."""
     query = (
         session.query(Fic.titulo, func.count(Lectura.id).label("relecturas"))
         .join(Lectura, Lectura.fic_id == Fic.id)
         .filter(Lectura.es_relectura.is_(True))
-        .group_by(Fic.id)
-        .order_by(func.count(Lectura.id).desc())
-        .limit(limite)
     )
+    if anio is not None:
+        query = query.filter(
+            Lectura.fecha_fin.isnot(None), func.strftime("%Y", Lectura.fecha_fin) == str(anio)
+        )
+    query = query.group_by(Fic.id).order_by(func.count(Lectura.id).desc()).limit(limite)
     return list(query.all())
 
 
@@ -308,3 +327,166 @@ def fic_mas_largo_leido(session: Session, anio: int | None = None) -> Fic | None
     if anio is not None:
         query = query.filter(func.strftime("%Y", Lectura.fecha_fin) == str(anio))
     return query.order_by(Fic.word_count.desc()).first()
+
+
+# --- Wrapped: a diferencia de top_fandoms/top_ships de arriba (que sin
+# `anio` cuentan TODA la biblioteca, leída o no — tiene sentido para
+# "sugerencias de filtro" en Buscar), acá siempre se trata de "lo que LEÍSTE",
+# con o sin año puesto: por eso filtran por Lectura.estado='leido' siempre,
+# y por año solo si se pide. De ahí el "_leidos" en el nombre.
+
+
+def _filtrar_leido(query, join_col, anio: int | None):
+    query = query.join(Lectura, Lectura.fic_id == join_col).filter(
+        Lectura.estado == "leido", Lectura.fecha_fin.isnot(None)
+    )
+    if anio is not None:
+        query = query.filter(func.strftime("%Y", Lectura.fecha_fin) == str(anio))
+    return query
+
+
+def top_fandoms_leidos(session: Session, limite: int = 10, anio: int | None = None) -> list[tuple[str, int]]:
+    query = session.query(Fandom.nombre, func.count(func.distinct(FicFandom.fic_id)).label("total")).join(
+        FicFandom, FicFandom.fandom_id == Fandom.id
+    )
+    query = _filtrar_leido(query, FicFandom.fic_id, anio)
+    query = (
+        query.group_by(Fandom.nombre).order_by(func.count(func.distinct(FicFandom.fic_id)).desc()).limit(limite)
+    )
+    return list(query.all())
+
+
+def top_ships_leidos(
+    session: Session, limite: int = 10, tipo: str | None = None, anio: int | None = None
+) -> list[tuple[str, int]]:
+    query = session.query(Ship.nombre, func.count(func.distinct(FicShip.fic_id)).label("total")).join(
+        FicShip, FicShip.ship_id == Ship.id
+    )
+    if tipo is not None:
+        query = query.filter(Ship.tipo == tipo)
+    query = _filtrar_leido(query, FicShip.fic_id, anio)
+    query = query.group_by(Ship.nombre).order_by(func.count(func.distinct(FicShip.fic_id)).desc()).limit(limite)
+    return list(query.all())
+
+
+def top_tags_leidos(session: Session, limite: int = 10, anio: int | None = None) -> list[tuple[str, int]]:
+    query = session.query(
+        TagAdicional.nombre, func.count(func.distinct(FicTagAdicional.fic_id)).label("total")
+    ).join(FicTagAdicional, FicTagAdicional.tag_id == TagAdicional.id)
+    query = _filtrar_leido(query, FicTagAdicional.fic_id, anio)
+    query = (
+        query.group_by(TagAdicional.nombre)
+        .order_by(func.count(func.distinct(FicTagAdicional.fic_id)).desc())
+        .limit(limite)
+    )
+    return list(query.all())
+
+
+def top_autores_leidos(session: Session, limite: int = 10, anio: int | None = None) -> list[tuple[str, int]]:
+    query = session.query(Fic.autor, func.count(func.distinct(Fic.id)).label("total"))
+    query = _filtrar_leido(query, Fic.id, anio)
+    query = query.group_by(Fic.autor).order_by(func.count(func.distinct(Fic.id)).desc()).limit(limite)
+    return list(query.all())
+
+
+def total_veces_hizo_llorar(session: Session, anio: int | None = None) -> int:
+    query = session.query(func.count(Resena.id)).join(Fic, Fic.id == Resena.fic_id).filter(
+        Resena.hizo_llorar.is_(True)
+    )
+    if anio is not None:
+        query = _filtrar_leido(query, Fic.id, anio)
+    return query.scalar()
+
+
+def resena_al_azar(session: Session, anio: int | None = None) -> Resena | None:
+    """Una reseña con texto, elegida al azar (para la tarjeta "sorpresa" del
+    Wrapped). Con `anio`, restringida a fics leídos ese año."""
+    query = (
+        session.query(Resena)
+        .join(Fic, Fic.id == Resena.fic_id)
+        .filter(Resena.texto.isnot(None), Resena.texto != "")
+    )
+    if anio is not None:
+        query = _filtrar_leido(query, Fic.id, anio)
+    return query.order_by(func.random()).first()
+
+
+def anios_con_lecturas(session: Session) -> list[int]:
+    """Años (como int) en los que se terminó de leer al menos un fic, de más
+    reciente a más antiguo — para el selector de año del Wrapped."""
+    periodo = func.strftime("%Y", Lectura.fecha_fin)
+    query = (
+        session.query(periodo)
+        .filter(Lectura.estado == "leido", Lectura.fecha_fin.isnot(None))
+        .distinct()
+        .order_by(periodo.desc())
+    )
+    return [int(row[0]) for row in query.all()]
+
+
+# Total aproximado de palabras de la trilogía de "El Señor de los Anillos"
+# (las tres novelas), para la comparación divertida de la tarjeta de palabras.
+PALABRAS_SENOR_DE_LOS_ANILLOS = 481_103
+# Velocidad de lectura silenciosa promedio, para estimar horas leídas.
+PALABRAS_POR_MINUTO = 200
+
+
+def wrapped(session: Session, anio: int | None = None) -> dict:
+    """Arma de una sola vez todos los datos para la pantalla de Wrapped (ver
+    screens/Wrapped.jsx): con `anio`, es el resumen de ese año; sin él, es el
+    de toda la historia de la biblioteca. Todo acá es de fics LEÍDOS
+    (ver `_filtrar_leido`) — a diferencia de `top_fandoms`/`top_ships`, que
+    sin año cuentan la biblioteca entera incluyendo lo no leído."""
+    resumen = resumen_general(session, anio=anio)
+    palabras = resumen["total_palabras_leidas"]
+    fic_largo = fic_mas_largo_leido(session, anio=anio)
+    autor = top_autores_leidos(session, limite=1, anio=anio)
+    releido = relecturas_por_fic(session, limite=1, anio=anio)
+    resena = resena_al_azar(session, anio=anio)
+
+    return {
+        "anio": anio,
+        "anios_disponibles": anios_con_lecturas(session),
+        "total_fics_leidos": resumen["total_lecturas_leido"],
+        "total_palabras_leidas": palabras,
+        "total_fandoms": resumen["total_fandoms"],
+        "total_ships": resumen["total_ships"],
+        "total_relecturas": total_relecturas(session, anio=anio),
+        "total_veces_lloro": total_veces_hizo_llorar(session, anio=anio),
+        "racha_actual": racha_dias_lectura(session),
+        "horas_leyendo_aprox": round(palabras / PALABRAS_POR_MINUTO / 60, 1) if palabras else 0,
+        "veces_senor_de_los_anillos": round(palabras / PALABRAS_SENOR_DE_LOS_ANILLOS, 2) if palabras else 0,
+        "top_fandoms": [{"nombre": n, "total": t} for n, t in top_fandoms_leidos(session, 5, anio)],
+        "top_ships_romanticos": [
+            {"nombre": n, "total": t} for n, t in top_ships_leidos(session, 5, "romantico", anio)
+        ],
+        "top_ships_amistad": [
+            {"nombre": n, "total": t} for n, t in top_ships_leidos(session, 5, "platonico", anio)
+        ],
+        "top_tags": [{"nombre": n, "total": t} for n, t in top_tags_leidos(session, 8, anio)],
+        "autor_favorito": {"nombre": autor[0][0], "total": autor[0][1]} if autor else None,
+        "fic_mas_largo": (
+            {
+                "id": fic_largo.id,
+                "titulo": fic_largo.titulo,
+                "autor": fic_largo.autor,
+                "word_count": fic_largo.word_count,
+            }
+            if fic_largo
+            else None
+        ),
+        "fic_mas_releido": (
+            {"titulo": releido[0][0], "relecturas": releido[0][1]} if releido else None
+        ),
+        "resena_al_azar": (
+            {
+                "fic_id": resena.fic_id,
+                "titulo": resena.fic.titulo,
+                "autor": resena.fic.autor,
+                "rating": resena.rating,
+                "texto": resena.texto,
+            }
+            if resena
+            else None
+        ),
+    }

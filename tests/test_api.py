@@ -807,6 +807,24 @@ def test_stats_fic_mas_largo(client, db_session):
     assert r.json() is None
 
 
+def test_stats_wrapped(client, db_session):
+    fic = _crear_fic(db_session, ao3_id="1", titulo="El Fic Del Año")
+    db_session.add(Lectura(fic_id=fic.id, estado="leido", fecha_fin=datetime.date(2026, 8, 1)))
+    db_session.commit()
+
+    r = client.get("/api/stats/wrapped")
+    body = r.json()
+    assert body["anio"] is None
+    assert body["total_fics_leidos"] == 1
+    assert body["total_palabras_leidas"] == 1000
+    assert body["fic_mas_largo"]["titulo"] == "El Fic Del Año"
+
+    r = client.get("/api/stats/wrapped", params={"anio": 2026})
+    assert r.json()["total_fics_leidos"] == 1
+    r = client.get("/api/stats/wrapped", params={"anio": 2020})
+    assert r.json()["total_fics_leidos"] == 0
+
+
 def test_stats_estado_lectura(client, db_session):
     fic = _crear_fic(db_session)
     db_session.add(Lectura(fic_id=fic.id, estado="leyendo"))

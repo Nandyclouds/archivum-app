@@ -107,6 +107,11 @@ def relecturas(limite: int = 10, db: Session = Depends(get_session)):
     }
 
 
+@router.get("/wrapped")
+def wrapped(anio: int | None = None, db: Session = Depends(get_session)):
+    return stats_module.wrapped(db, anio=anio)
+
+
 @router.get("/rating-por-fandom")
 def rating_por_fandom(minimo_resenas: int = 1, db: Session = Depends(get_session)):
     return [

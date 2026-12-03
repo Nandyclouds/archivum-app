@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app import stats
 from app.database import Base
-from app.models import Coleccion, DiaLectura, Fandom, Fic, Lectura, Resena, Ship
+from app.models import Coleccion, DiaLectura, Fandom, Fic, Lectura, Resena, Ship, TagAdicional
 
 
 @pytest.fixture()
@@ -350,3 +350,139 @@ def test_coleccion_fics_join(session):
 
     recargada = session.get(Coleccion, coleccion.id)
     assert [f.titulo for f in recargada.fics] == ["A"]
+
+
+def test_top_tags_leidos_solo_cuenta_lo_leido(session):
+    leido = _make_fic(session, ao3_id="1", titulo="Leído", word_count=100, complete=True, fandom="F")
+    pendiente = _make_fic(session, ao3_id="2", titulo="Pendiente", word_count=100, complete=True, fandom="F")
+    tag = TagAdicional(nombre="fluff")
+    leido.tags_adicionales.append(tag)
+    pendiente.tags_adicionales.append(tag)
+    session.add(Lectura(fic_id=leido.id, estado="leido", fecha_fin=datetime.date(2026, 3, 1)))
+    session.add(Lectura(fic_id=pendiente.id, estado="pendiente"))
+    session.commit()
+
+    assert stats.top_tags_leidos(session) == [("fluff", 1)]
+
+
+def test_top_tags_leidos_filtra_por_anio(session):
+    fic_2025 = _make_fic(session, ao3_id="1", titulo="A", word_count=100, complete=True, fandom="F")
+    fic_2026 = _make_fic(session, ao3_id="2", titulo="B", word_count=100, complete=True, fandom="F")
+    fic_2025.tags_adicionales.append(TagAdicional(nombre="angst"))
+    fic_2026.tags_adicionales.append(TagAdicional(nombre="crack"))
+    session.add(Lectura(fic_id=fic_2025.id, estado="leido", fecha_fin=datetime.date(2025, 6, 1)))
+    session.add(Lectura(fic_id=fic_2026.id, estado="leido", fecha_fin=datetime.date(2026, 6, 1)))
+    session.commit()
+
+    assert stats.top_tags_leidos(session, anio=2026) == [("crack", 1)]
+
+
+def test_top_autores_leidos(session):
+    fic1 = _make_fic(session, ao3_id="1", titulo="A", word_count=100, complete=True, fandom="F")
+    fic2 = _make_fic(session, ao3_id="2", titulo="B", word_count=100, complete=True, fandom="F")
+    fic1.autor = fic2.autor = "misma_autora"
+    session.add(Lectura(fic_id=fic1.id, estado="leido", fecha_fin=datetime.date(2026, 1, 1)))
+    session.add(Lectura(fic_id=fic2.id, estado="leido", fecha_fin=datetime.date(2026, 1, 2)))
+    session.commit()
+
+    assert stats.top_autores_leidos(session) == [("misma_autora", 2)]
+
+
+def test_top_ships_leidos_separa_romantico_de_platonico(session):
+    romance = _make_fic(session, ao3_id="1", titulo="A", word_count=100, complete=True, fandom="F", ship="A/B")
+    amistad_fic = _make_fic(session, ao3_id="2", titulo="B", word_count=100, complete=True, fandom="F")
+    amistad = Ship(nombre="A & C", tipo="platonico")
+    amistad_fic.ships.append(amistad)
+    session.add(Lectura(fic_id=romance.id, estado="leido", fecha_fin=datetime.date(2026, 1, 1)))
+    session.add(Lectura(fic_id=amistad_fic.id, estado="leido", fecha_fin=datetime.date(2026, 1, 2)))
+    session.commit()
+
+    assert stats.top_ships_leidos(session, tipo="romantico") == [("A/B", 1)]
+    assert stats.top_ships_leidos(session, tipo="platonico") == [("A & C", 1)]
+
+
+def test_total_veces_hizo_llorar(session):
+    fic = _make_fic(session, ao3_id="1", titulo="A", word_count=100, complete=True, fandom="F")
+    session.add(Lectura(fic_id=fic.id, estado="leido", fecha_fin=datetime.date(2026, 1, 1)))
+    session.add(Resena(fic_id=fic.id, rating=5.0, hizo_llorar=True, fecha=datetime.date(2026, 1, 1)))
+    session.commit()
+
+    assert stats.total_veces_hizo_llorar(session) == 1
+    assert stats.total_veces_hizo_llorar(session, anio=2025) == 0
+
+
+def test_resena_al_azar_ignora_sin_texto(session):
+    fic = _make_fic(session, ao3_id="1", titulo="A", word_count=100, complete=True, fandom="F")
+    session.add(Lectura(fic_id=fic.id, estado="leido", fecha_fin=datetime.date(2026, 1, 1)))
+    session.add(Resena(fic_id=fic.id, rating=4.0, texto=None, fecha=datetime.date(2026, 1, 1)))
+    session.commit()
+
+    assert stats.resena_al_azar(session) is None
+
+
+def test_resena_al_azar_devuelve_una_con_texto(session):
+    fic = _make_fic(session, ao3_id="1", titulo="A", word_count=100, complete=True, fandom="F")
+    session.add(Lectura(fic_id=fic.id, estado="leido", fecha_fin=datetime.date(2026, 1, 1)))
+    session.add(Resena(fic_id=fic.id, rating=4.0, texto="Me encantó", fecha=datetime.date(2026, 1, 1)))
+    session.commit()
+
+    resena = stats.resena_al_azar(session)
+    assert resena is not None
+    assert resena.texto == "Me encantó"
+
+
+def test_anios_con_lecturas(session):
+    fic1 = _make_fic(session, ao3_id="1", titulo="A", word_count=100, complete=True, fandom="F")
+    fic2 = _make_fic(session, ao3_id="2", titulo="B", word_count=100, complete=True, fandom="F")
+    session.add(Lectura(fic_id=fic1.id, estado="leido", fecha_fin=datetime.date(2025, 1, 1)))
+    session.add(Lectura(fic_id=fic2.id, estado="leido", fecha_fin=datetime.date(2026, 1, 1)))
+    session.commit()
+
+    assert stats.anios_con_lecturas(session) == [2026, 2025]
+
+
+def test_wrapped_todos_los_tiempos(session):
+    fic = _make_fic(
+        session, ao3_id="1", titulo="El Fic Largo", word_count=50_000, complete=True, fandom="Fandom A", ship="A/B"
+    )
+    session.add(Lectura(fic_id=fic.id, estado="leido", fecha_fin=datetime.date(2026, 5, 1)))
+    session.add(Resena(fic_id=fic.id, rating=5.0, texto="Una joya", hizo_llorar=True, fecha=datetime.date(2026, 5, 1)))
+    session.commit()
+
+    datos = stats.wrapped(session)
+
+    assert datos["anio"] is None
+    assert datos["total_fics_leidos"] == 1
+    assert datos["total_palabras_leidas"] == 50_000
+    assert datos["total_veces_lloro"] == 1
+    assert datos["top_fandoms"] == [{"nombre": "Fandom A", "total": 1}]
+    assert datos["top_ships_romanticos"] == [{"nombre": "A/B", "total": 1}]
+    assert datos["top_ships_amistad"] == []
+    assert datos["autor_favorito"] == {"nombre": "autora_test", "total": 1}
+    assert datos["fic_mas_largo"]["titulo"] == "El Fic Largo"
+    assert datos["resena_al_azar"]["texto"] == "Una joya"
+    assert datos["horas_leyendo_aprox"] > 0
+    assert datos["veces_senor_de_los_anillos"] > 0
+
+
+def test_wrapped_filtra_por_anio(session):
+    fic_2025 = _make_fic(session, ao3_id="1", titulo="A", word_count=100, complete=True, fandom="F")
+    fic_2026 = _make_fic(session, ao3_id="2", titulo="B", word_count=200, complete=True, fandom="F")
+    session.add(Lectura(fic_id=fic_2025.id, estado="leido", fecha_fin=datetime.date(2025, 1, 1)))
+    session.add(Lectura(fic_id=fic_2026.id, estado="leido", fecha_fin=datetime.date(2026, 1, 1)))
+    session.commit()
+
+    datos = stats.wrapped(session, anio=2026)
+    assert datos["anio"] == 2026
+    assert datos["total_fics_leidos"] == 1
+    assert datos["total_palabras_leidas"] == 200
+
+
+def test_wrapped_sin_datos_no_rompe(session):
+    datos = stats.wrapped(session)
+    assert datos["total_fics_leidos"] == 0
+    assert datos["fic_mas_largo"] is None
+    assert datos["autor_favorito"] is None
+    assert datos["resena_al_azar"] is None
+    assert datos["horas_leyendo_aprox"] == 0
+    assert datos["veces_senor_de_los_anillos"] == 0
