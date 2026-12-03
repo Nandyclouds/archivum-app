@@ -48,13 +48,11 @@ export function Panel() {
 
   return (
     <div>
-      <div className="arv-card">
-        <p className="arv-muted" style={{ marginBottom: 4 }}>
-          {r.racha_dias > 0 ? t("panel.racha", { count: r.racha_dias }) : t("panel.sinRacha")}
-        </p>
-      </div>
+      <p className="arv-muted" style={{ marginBottom: 14 }}>
+        {r.racha_dias > 0 ? t("panel.racha", { count: r.racha_dias }) : t("panel.sinRacha")}
+      </p>
 
-      <div className="arv-grid-2" style={{ marginBottom: 14 }}>
+      <div className="arv-stats-resumen">
         <Link to={`/panel/top/palabras${anioQuery}`} className="arv-stat arv-row-link">
           <div className="label">{t("panel.palabras")}</div>
           <div className="value">{formatoCompacto(r.total_palabras_leidas)}</div>
@@ -90,7 +88,7 @@ export function Panel() {
         </div>
       )}
 
-      <div className="arv-card">
+      <div className="arv-lista-revista">
         <h3>
           <Link to={`/panel/top/fandoms${anioQuery}`} className="arv-row-link">
             {anio ? t("panel.topFandomsEnAnio", { anio }) : t("panel.topFandoms")}
@@ -119,7 +117,7 @@ export function Panel() {
         ))}
       </div>
 
-      <div className="arv-card">
+      <div className="arv-lista-revista">
         <h3>{t("panel.estadoDeLectura")}</h3>
         {estadoLectura.loading && <Cargando />}
         {estadoLectura.data &&
@@ -141,7 +139,7 @@ export function Panel() {
         )}
       </div>
 
-      <div className="arv-card">
+      <div className="arv-lista-revista">
         <h3>
           <Link to={`/panel/top/romantico${anioQuery}`} className="arv-row-link">
             {anio ? t("panel.shipsFavoritosEnAnio", { anio }) : t("panel.shipsFavoritos")}
@@ -167,7 +165,7 @@ export function Panel() {
         )}
       </div>
 
-      <div className="arv-card">
+      <div className="arv-lista-revista">
         <h3>
           <Link to={`/panel/top/platonico${anioQuery}`} className="arv-row-link">
             {anio ? t("panel.relacionesFavoritasEnAnio", { anio }) : t("panel.relacionesFavoritas")}
@@ -193,7 +191,7 @@ export function Panel() {
         )}
       </div>
 
-      <div className="arv-card" style={seleccionActiva ? { marginBottom: 90 } : undefined}>
+      <div className="arv-lista-revista" style={seleccionActiva ? { marginBottom: 90 } : undefined}>
         <h3>{t("panel.agregadosRecientemente")}</h3>
         {recientes.loading && <Cargando />}
         {recientes.data?.length === 0 && <p className="arv-muted">{t("panel.todaviaNoHayFics")}</p>}

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import { api } from "../lib/api";
+import { fechaCorta } from "../lib/fecha";
 import { useNovedades } from "../lib/NovedadesContext";
 import { Cargando, Vacio } from "../components/EstadoCarga";
 import { FilaFicSeleccionable } from "../components/FilaFicSeleccionable";
@@ -67,7 +68,7 @@ export function Novedades() {
                   : t("novedades.capituloNuevo", { count: n.capitulos_publicados })}
               </div>
               <div className="arv-muted" style={{ fontSize: 11.5 }}>
-                {new Date(n.detectado_en).toLocaleString(i18n.language)}
+                {fechaCorta(n.detectado_en, i18n.language)}
               </div>
             </div>
             {!seleccionActiva && (

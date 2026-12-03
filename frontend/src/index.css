@@ -118,7 +118,9 @@ a {
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 2px 4px 4px;
+  scroll-padding-inline: 4px;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
 .arv-scrollnav::-webkit-scrollbar {
@@ -137,6 +139,8 @@ a {
   border: none;
   white-space: nowrap;
   background: transparent;
+  flex-shrink: 0;
+  scroll-snap-align: start;
   color: var(--color-text-muted);
   text-decoration: none;
 }
@@ -891,17 +895,26 @@ a {
   margin-top: 0;
 }
 
-.arv-grid-2 {
+.arv-stats-resumen {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  margin-bottom: 14px;
 }
 
 .arv-stat {
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  padding: 14px;
-  box-shadow: var(--shadow-card);
+  padding: 16px;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+.arv-stat:nth-child(2n) {
+  border-right: none;
+}
+.arv-stat:nth-child(n + 3) {
+  border-bottom: none;
 }
 
 .arv-stat .label {

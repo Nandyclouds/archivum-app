@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
 import { useFetch } from "../lib/useFetch";
 import { api } from "../lib/api";
+import { fechaCorta } from "../lib/fecha";
 import { Cargando, ErrorCarga, Vacio } from "../components/EstadoCarga";
 import { InfoPopover } from "../components/InfoPopover";
 
@@ -98,7 +99,7 @@ export function Ao3() {
             <div className="arv-list-item" key={log.id} style={{ alignItems: "flex-start" }}>
               <div>
                 <div style={{ fontWeight: 600 }}>{log.tipo}</div>
-                <div className="arv-muted">{new Date(log.fecha).toLocaleString(i18n.language)}</div>
+                <div className="arv-muted">{fechaCorta(log.fecha, i18n.language)}</div>
               </div>
               <div style={{ textAlign: "right" }} className="arv-muted">
                 <div>
