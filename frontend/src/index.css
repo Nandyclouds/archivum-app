@@ -143,8 +143,8 @@ a {
 
 .arv-tab-icon {
   display: inline-block;
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   background-color: currentColor;
   -webkit-mask-image: var(--arv-tab-icon-img);
@@ -157,8 +157,8 @@ a {
   mask-position: center;
 }
 .arv-tab-icon-grande {
-  width: 20px;
-  height: 20px;
+  width: 23px;
+  height: 23px;
 }
 
 .arv-tab-badge {
