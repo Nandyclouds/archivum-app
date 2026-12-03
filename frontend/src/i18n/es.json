@@ -73,13 +73,11 @@
   },
   "wrapped": {
     "entrar": "Ver tu Wrapped",
-    "entradaSubtitulo": "Un resumen (irónico) de lo que leíste este año, o en toda tu vida.",
     "cerrar": "Cerrar",
     "cambiarIdioma": "Cambiar idioma",
     "todosLosTiempos": "Todos los tiempos",
     "portadaTituloAnio": "Tu {{anio}}",
     "portadaTituloTodos": "Toda tu historia",
-    "portadaSubtitulo": "Una mirada, sin filtro, a lo que leíste.",
     "ficsTitulo": "Fics leídos",
     "ficsJoke": "Y decías que ibas a leer menos este año.",
     "ficsJokeCero": "Un período tranquilo. Sospechosamente tranquilo.",

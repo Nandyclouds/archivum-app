@@ -1776,13 +1776,7 @@ select.arv-input {
   color: #e6b8ff;
 }
 .arv-banner-wrapped strong {
-  display: block;
   font-size: 14px;
-}
-.arv-banner-wrapped p {
-  margin: 2px 0 0;
-  font-size: 12.5px;
-  opacity: 0.85;
 }
 
 /* --- Wrapped: pantalla propia, a todo lo ancho/alto, al margen de la

@@ -826,10 +826,7 @@ function BannerWrapped() {
   return (
     <Link to="/wrapped" className="arv-banner-wrapped">
       <Sparkles size={18} />
-      <div>
-        <strong>{t("wrapped.entrar")}</strong>
-        <p>{t("wrapped.entradaSubtitulo")}</p>
-      </div>
+      <strong>{t("wrapped.entrar")}</strong>
     </Link>
   );
 }

@@ -123,7 +123,6 @@ function Tarjetas({ datos, anio }) {
         <h1 className="arv-wrapped-titulo-grande">
           {anio ? t("wrapped.portadaTituloAnio", { anio }) : t("wrapped.portadaTituloTodos")}
         </h1>
-        <p className="arv-wrapped-subtitulo">{t("wrapped.portadaSubtitulo")}</p>
       </Tarjeta>
 
       <Tarjeta index={next()}>

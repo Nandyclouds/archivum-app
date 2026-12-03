@@ -73,13 +73,11 @@
   },
   "wrapped": {
     "entrar": "See your Wrapped",
-    "entradaSubtitulo": "An (ironic) recap of what you read this year, or in your whole life.",
     "cerrar": "Close",
     "cambiarIdioma": "Change language",
     "todosLosTiempos": "All time",
     "portadaTituloAnio": "Your {{anio}}",
     "portadaTituloTodos": "Your whole history",
-    "portadaSubtitulo": "An unfiltered look at what you read.",
     "ficsTitulo": "Fics read",
     "ficsJoke": "And you said you'd read less this year.",
     "ficsJokeCero": "A quiet stretch. Suspiciously quiet.",
