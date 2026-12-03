@@ -1732,7 +1732,7 @@ select.arv-input {
   margin: 0 0 14px;
   padding: 14px 16px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #2a1f3d, #1f2e3d 60%, #3d1f28);
+  background: #2a1f3d;
   color: #f3e8ff;
   text-decoration: none;
 }
