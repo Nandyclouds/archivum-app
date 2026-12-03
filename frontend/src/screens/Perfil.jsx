@@ -678,9 +678,15 @@ function TarjetaFavorito({ f, index, onGuardarTipo, onSubirImagen }) {
   return (
     <div className="arv-favorito-card">
       <Link to={`/fics/${f.fic_id}`} className="arv-favorito-card-link">
-        <div
+        <button
+          type="button"
           className="arv-favorito-arco"
+          aria-label={t("perfil.editarIlustracion")}
           style={tipo === "ninguna" ? { background: PALETA_FAVORITOS[index % 4], opacity: 0.55 } : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            setMenuAbierto(true);
+          }}
         >
           {tipo === "flor" && <img className="arv-favorito-arco-img" src={florPara(f.fic_id)} alt="" />}
           {tipo === "custom" && (
@@ -690,25 +696,13 @@ function TarjetaFavorito({ f, index, onGuardarTipo, onSubirImagen }) {
               alt=""
             />
           )}
-        </div>
+        </button>
         <div className="arv-favorito-texto">
           <span className="arv-favorito-titulo">{f.titulo}</span>
           <span className="arv-favorito-linea" />
           <span className="arv-favorito-autor">{t("perfil.porAutor", { autor: f.autor })}</span>
         </div>
       </Link>
-
-      <button
-        type="button"
-        className="arv-favorito-editar-ilustracion"
-        aria-label={t("perfil.editarIlustracion")}
-        onClick={(e) => {
-          e.preventDefault();
-          setMenuAbierto(true);
-        }}
-      >
-        <Pencil size={10} />
-      </button>
 
       <input
         ref={inputRef}
