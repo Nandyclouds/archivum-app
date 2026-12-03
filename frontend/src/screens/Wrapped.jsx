@@ -29,6 +29,16 @@ function numero(n) {
   return Number(n ?? 0).toLocaleString(i18n.language === "en" ? "en-US" : "es-419");
 }
 
+// Para que la frase de cada tarjeta no sea siempre la misma línea fija:
+// según dónde cae `valor` respecto a los dos umbrales, devuelve el sufijo
+// de la clave de traducción correspondiente ("Bajo"/""/"Alto") — ver los
+// *Joke/*JokeBajo/*JokeAlto en es.json/en.json.
+function tramo(valor, umbralBajo, umbralAlto) {
+  if (valor < umbralBajo) return "Bajo";
+  if (valor >= umbralAlto) return "Alto";
+  return "";
+}
+
 export function Wrapped() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -119,7 +129,7 @@ function Tarjetas({ datos, anio }) {
 
   return (
     <>
-      <Tarjeta index={next()} className="arv-wrapped-tarjeta-portada">
+      <Tarjeta index={next()}>
         <h1 className="arv-wrapped-titulo-grande">
           {anio ? t("wrapped.portadaTituloAnio", { anio }) : t("wrapped.portadaTituloTodos")}
         </h1>
@@ -129,14 +139,18 @@ function Tarjetas({ datos, anio }) {
         <Kicker index={i}>{t("wrapped.ficsTitulo")}</Kicker>
         <p className="arv-wrapped-numero-gigante">{numero(datos.total_fics_leidos)}</p>
         <p className="arv-wrapped-texto">
-          {datos.total_fics_leidos > 0 ? t("wrapped.ficsJoke") : t("wrapped.ficsJokeCero")}
+          {datos.total_fics_leidos > 0
+            ? t("wrapped.ficsJoke" + tramo(datos.total_fics_leidos, 30, 151))
+            : t("wrapped.ficsJokeCero")}
         </p>
       </Tarjeta>
 
       <Tarjeta index={next()}>
         <Kicker index={i}>{t("wrapped.palabrasTitulo")}</Kicker>
         <p className="arv-wrapped-numero-gigante">{numero(datos.total_palabras_leidas)}</p>
-        <p className="arv-wrapped-texto">{t("wrapped.palabrasJoke")}</p>
+        <p className="arv-wrapped-texto">
+          {t("wrapped.palabrasJoke" + tramo(datos.total_palabras_leidas, 300000, 2000000))}
+        </p>
         {datos.total_palabras_leidas > 0 && (
           <p className="arv-wrapped-dato-chico">
             {t("wrapped.horasLeyendo", { horas: numero(datos.horas_leyendo_aprox) })}
@@ -150,7 +164,12 @@ function Tarjetas({ datos, anio }) {
         <Tarjeta index={next()}>
           <Kicker index={i}>{t("wrapped.fandomTitulo")}</Kicker>
           <ListaTop items={datos.top_fandoms} index={i} />
-          <p className="arv-wrapped-texto">{t("wrapped.fandomJoke")}</p>
+          <p className="arv-wrapped-texto">
+            {t(
+              "wrapped.fandomJoke" +
+                tramo(datos.top_fandoms[0].total / Math.max(datos.total_fics_leidos, 1), 0.15, 0.4)
+            )}
+          </p>
         </Tarjeta>
       )}
 
@@ -158,7 +177,12 @@ function Tarjetas({ datos, anio }) {
         <Tarjeta index={next()}>
           <Kicker index={i}>{t("wrapped.shipTitulo")}</Kicker>
           <ListaTop items={datos.top_ships_romanticos} index={i} />
-          <p className="arv-wrapped-texto">{t("wrapped.shipJoke")}</p>
+          <p className="arv-wrapped-texto">
+            {t(
+              "wrapped.shipJoke" +
+                tramo(datos.top_ships_romanticos[0].total / Math.max(datos.total_fics_leidos, 1), 0.1, 0.35)
+            )}
+          </p>
         </Tarjeta>
       )}
 
@@ -166,7 +190,12 @@ function Tarjetas({ datos, anio }) {
         <Tarjeta index={next()}>
           <Kicker index={i}>{t("wrapped.amistadTitulo")}</Kicker>
           <ListaTop items={datos.top_ships_amistad} index={i} />
-          <p className="arv-wrapped-texto">{t("wrapped.amistadJoke")}</p>
+          <p className="arv-wrapped-texto">
+            {t(
+              "wrapped.amistadJoke" +
+                tramo(datos.top_ships_amistad[0].total / Math.max(datos.total_fics_leidos, 1), 0.05, 0.2)
+            )}
+          </p>
         </Tarjeta>
       )}
 
@@ -174,7 +203,12 @@ function Tarjetas({ datos, anio }) {
         <Tarjeta index={next()}>
           <Kicker index={i}>{t("wrapped.tagsTitulo")}</Kicker>
           <ListaTop items={datos.top_tags} index={i} />
-          <p className="arv-wrapped-texto">{t("wrapped.tagsJoke")}</p>
+          <p className="arv-wrapped-texto">
+            {t(
+              "wrapped.tagsJoke" +
+                tramo(datos.top_tags[0].total / Math.max(datos.total_fics_leidos, 1), 0.1, 0.3)
+            )}
+          </p>
         </Tarjeta>
       )}
 
@@ -182,7 +216,7 @@ function Tarjetas({ datos, anio }) {
         <Tarjeta index={next()}>
           <Kicker index={i}>{t("wrapped.autorTitulo")}</Kicker>
           <p className="arv-wrapped-numero-gigante arv-wrapped-numero-chico">{datos.autor_favorito.nombre}</p>
-          <p className="arv-wrapped-texto">{t("wrapped.autorJoke")}</p>
+          <p className="arv-wrapped-texto">{t("wrapped.autorJoke" + tramo(datos.autor_favorito.total, 3, 10))}</p>
         </Tarjeta>
       )}
 
@@ -193,7 +227,9 @@ function Tarjetas({ datos, anio }) {
           <p className="arv-wrapped-texto">
             {t("wrapped.largoPalabras", { palabras: numero(datos.fic_mas_largo.word_count) })}
           </p>
-          <p className="arv-wrapped-texto">{t("wrapped.largoJoke")}</p>
+          <p className="arv-wrapped-texto">
+            {t("wrapped.largoJoke" + tramo(datos.fic_mas_largo.word_count, 20000, 150000))}
+          </p>
         </Tarjeta>
       )}
 
@@ -203,7 +239,9 @@ function Tarjetas({ datos, anio }) {
             <>
               <Kicker index={i}>{t("wrapped.lloroTitulo")}</Kicker>
               <p className="arv-wrapped-numero-gigante">{numero(datos.total_veces_lloro)}</p>
-              <p className="arv-wrapped-texto">{t("wrapped.lloroJoke")}</p>
+              <p className="arv-wrapped-texto">
+                {t("wrapped.lloroJoke" + tramo(datos.total_veces_lloro, 3, 10))}
+              </p>
             </>
           )}
           {datos.fic_mas_releido && (
@@ -225,7 +263,9 @@ function Tarjetas({ datos, anio }) {
           <p className="arv-wrapped-dato-chico">
             {t("wrapped.resenaDe", { titulo: datos.resena_al_azar.titulo, autor: datos.resena_al_azar.autor })}
           </p>
-          <p className="arv-wrapped-texto">{t("wrapped.resenaJoke")}</p>
+          <p className="arv-wrapped-texto">
+            {t("wrapped.resenaJoke" + tramo(datos.resena_al_azar.rating, 3, 5))}
+          </p>
         </Tarjeta>
       )}
 

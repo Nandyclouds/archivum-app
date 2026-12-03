@@ -1817,14 +1817,11 @@ select.arv-input {
   min-height: calc(100vh - 70px);
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
+  text-align: center;
   padding: 32px 28px;
   scroll-snap-align: start;
-}
-
-.arv-wrapped-tarjeta-portada {
-  align-items: center;
-  text-align: center;
 }
 
 .arv-wrapped-titulo-grande {
@@ -1891,6 +1888,7 @@ select.arv-input {
 .arv-wrapped-lista li {
   display: flex;
   align-items: baseline;
+  justify-content: center;
   gap: 12px;
   font-size: 19px;
   font-weight: 700;
