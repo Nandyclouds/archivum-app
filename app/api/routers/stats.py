@@ -25,6 +25,11 @@ def resumen(anio: int | None = None, db: Session = Depends(get_session)):
     return datos
 
 
+@router.get("/calendario-racha")
+def calendario_racha(dias: int = 35, db: Session = Depends(get_session)):
+    return stats_module.calendario_racha(db, dias=dias)
+
+
 @router.post("/dias-lectura", response_model=DiaLecturaOut, status_code=201)
 def marcar_dia_lectura(payload: DiaLecturaCreate, db: Session = Depends(get_session)):
     """Botón 'Leí hoy' en Perfil — marca un día como día de lectura aunque

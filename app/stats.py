@@ -269,6 +269,34 @@ def racha_dias_lectura(session: Session) -> int:
     return racha
 
 
+def calendario_racha(session: Session, dias: int = 35) -> list[dict]:
+    """Los últimos `dias` días (terminando hoy), con un nivel de 0 a 3 según
+    cuánta actividad hubo ese día — mismas dos fuentes que `racha_dias_lectura`
+    (fics terminados + "Leí hoy" marcado a mano), para el mini-calendario tipo
+    heatmap de Perfil. Se devuelve del más viejo al más nuevo."""
+    hoy = datetime.date.today()
+    desde = hoy - datetime.timedelta(days=dias - 1)
+    conteo_terminadas = dict(
+        session.query(Lectura.fecha_fin, func.count(Lectura.id))
+        .filter(Lectura.estado == "leido", Lectura.fecha_fin.isnot(None), Lectura.fecha_fin >= desde)
+        .group_by(Lectura.fecha_fin)
+        .all()
+    )
+    marcadas = {
+        f[0] for f in session.query(DiaLectura.fecha).filter(DiaLectura.fecha >= desde).distinct().all()
+    }
+
+    resultado = []
+    for i in range(dias):
+        fecha = desde + datetime.timedelta(days=i)
+        cantidad = conteo_terminadas.get(fecha, 0)
+        if cantidad == 0 and fecha in marcadas:
+            cantidad = 1
+        nivel = 0 if cantidad == 0 else min(cantidad, 3)
+        resultado.append({"fecha": fecha.isoformat(), "nivel": nivel})
+    return resultado
+
+
 def resumen_general(session: Session, anio: int | None = None) -> dict:
     """Bloque de números para el panel principal: palabras, fics, fandoms, ships.
 

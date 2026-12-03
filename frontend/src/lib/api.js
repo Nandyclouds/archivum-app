@@ -310,6 +310,7 @@ export const api = {
     palabrasPorAnio: () => request("/stats/palabras-por-anio"),
     distribucionLongitud: () => request("/stats/distribucion-longitud"),
     ratioWipCompletos: () => request("/stats/ratio-wip-completos"),
+    calendarioRacha: (dias = 35) => request(`/stats/calendario-racha?dias=${dias}`),
     estadoLectura: () => request("/stats/estado-lectura"),
     relecturas: (limite = 10) => request(`/stats/relecturas?limite=${limite}`),
     ratingPorFandom: () => request("/stats/rating-por-fandom"),

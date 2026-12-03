@@ -738,66 +738,86 @@ function TarjetaFavorito({ f, index, onGuardarTipo, onSubirImagen }) {
   );
 }
 
-function GraficoAnios({ datos }) {
+function BarrasAnios({ datos }) {
   if (!datos || datos.length === 0) return null;
-  const W = 320;
-  const H = 96;
   const max = Math.max(...datos.map((d) => d.palabras), 1);
-  const n = datos.length;
-  const puntos = datos.map((d, i) => ({
-    x: n === 1 ? W / 2 : (i / (n - 1)) * (W - 8) + 4,
-    y: H - 4 - (d.palabras / max) * (H - 10),
-  }));
-  const linea = puntos.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-  const area = `${linea} L ${puntos[n - 1].x.toFixed(1)} ${H} L ${puntos[0].x.toFixed(1)} ${H} Z`;
-  const ultimo = puntos[n - 1];
-
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: 96, display: "block", overflow: "visible" }}>
-      <defs>
-        <linearGradient id="arv-graf-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--color-accent)" stopOpacity="0.25" />
-          <stop offset="1" stopColor="var(--color-accent)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={area} fill="url(#arv-graf-fill)" />
-      <path d={linea} fill="none" stroke="var(--color-accent)" strokeWidth="2.5" strokeLinecap="round" />
-      {puntos.slice(0, -1).map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r="3" fill="var(--color-accent-soft)" />
+    <div className="arv-bars">
+      {datos.map((d, i) => (
+        <div
+          key={d.periodo}
+          className={`arv-bar${i === datos.length - 1 ? " actual" : ""}`}
+          style={{ "--h": `${Math.max(4, Math.round((d.palabras / max) * 100))}%` }}
+        />
       ))}
-      <circle cx={ultimo.x} cy={ultimo.y} r="5" fill="var(--color-accent)" stroke="var(--color-surface)" strokeWidth="2.5" />
-    </svg>
+    </div>
   );
 }
 
-function BubbleLongitud({ datos }) {
+// Un puntito por cada 3 fics (redondeado para arriba, para que hasta un
+// bucket con 1 o 2 fics muestre algo) — infografía "isotype" a la antigua:
+// se cuenta a ojo en vez de leer una escala.
+function IsotypeLongitud({ datos }) {
   const { t } = useTranslation();
   if (!datos) return null;
-  const MAX_D = 108;
-  const MIN_D = 20;
-  const max = Math.max(...datos.map((d) => d.total), 1);
   return (
-    <>
-      <div className="arv-bubble-row">
-        {datos.map(({ bucket, total }) => {
-          const d = Math.max(MIN_D, Math.sqrt(total / max) * MAX_D);
-          return (
-            <div key={bucket} className="arv-bubble" style={{ width: d, height: d }}>
-              <span className="numero" style={{ fontSize: Math.max(11, d * 0.26) }}>
-                {total}
-              </span>
-            </div>
-          );
-        })}
+    <div>
+      {datos.map(({ bucket, total }, i) => (
+        <div key={bucket} className={`arv-isotype-fila tono-${(i % 2) + 1}`}>
+          <span className="nombre">{t(`perfil.bucketLabelCorto.${bucket}`, { defaultValue: bucket })}</span>
+          <div className="arv-isotype-dots">
+            {Array.from({ length: Math.max(1, Math.ceil(total / 3)) }).map((_, j) => (
+              <span key={j} />
+            ))}
+          </div>
+          <span className="val">{total}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Recibo({ completos, wip }) {
+  const { t } = useTranslation();
+  const total = completos + wip;
+  const pct = total > 0 ? Math.round((completos / total) * 100) : 0;
+  return (
+    <div className="arv-recibo">
+      <div className="arv-recibo-fila">
+        <span>{t("perfil.completosLabel")}</span>
+        <span className="puntos" />
+        <span className="val">{completos}</span>
       </div>
-      <div style={{ display: "flex", justifyContent: "center", gap: 14, flexWrap: "wrap" }}>
-        {datos.map(({ bucket }) => (
-          <span key={bucket} className="arv-muted" style={{ fontSize: 10.5 }}>
-            {t(`perfil.bucketLabelCorto.${bucket}`, { defaultValue: bucket })}
-          </span>
+      <div className="arv-recibo-fila">
+        <span>{t("perfil.wip")}</span>
+        <span className="puntos" />
+        <span className="val">{wip}</span>
+      </div>
+      <div className="arv-recibo-corte" />
+      <div className="arv-recibo-total">
+        <span>{t("perfil.total")}</span>
+        <span className="val">{total}</span>
+      </div>
+      <div className="arv-recibo-pct">{t("perfil.pctCompletos", { pct })}</div>
+    </div>
+  );
+}
+
+function CalendarioRacha({ dias, racha, marcadaHoy, onCambio }) {
+  const { t } = useTranslation();
+  return (
+    <div className="arv-calendario">
+      <div className="arv-calendario-grid">
+        {(dias ?? []).map((d) => (
+          <span key={d.fecha} style={{ opacity: d.nivel === 0 ? 0.15 : 0.25 + d.nivel * 0.25 }} />
         ))}
       </div>
-    </>
+      <div className="arv-calendario-footer">
+        <span className="numero">{racha}</span>
+        <span className="sub">{racha === 1 ? t("perfil.diaSeguido") : t("perfil.diasSeguidos")}</span>
+      </div>
+      <BotonLeiHoy marcado={marcadaHoy} onCambio={onCambio} />
+    </div>
   );
 }
 
@@ -848,12 +868,12 @@ function Graficos() {
   const longitud = useFetch(() => api.stats.distribucionLongitud(), [], "stats-longitud");
   const wipCompletos = useFetch(() => api.stats.ratioWipCompletos(), [], "stats-wip-completos");
   const resumen = useFetch(() => api.stats.resumen(), [], "stats-resumen-general");
+  const calendario = useFetch(() => api.stats.calendarioRacha(), [], "stats-calendario-racha");
 
   const ultimoAnio = porAnio.data?.[porAnio.data.length - 1];
   const completos = wipCompletos.data?.completos ?? 0;
   const wip = wipCompletos.data?.wip ?? 0;
   const totalCompletosWip = completos + wip;
-  const pctCompletos = totalCompletosWip > 0 ? Math.round((completos / totalCompletosWip) * 100) : 0;
 
   return (
     <div className="arv-card arv-card-doodle">
@@ -870,8 +890,8 @@ function Graficos() {
             <span className="numero">{formatoCompacto(ultimoAnio.palabras)}</span>
             <span className="etiqueta">{t("perfil.palabrasEnAnio", { anio: ultimoAnio.periodo })}</span>
           </div>
-          <GraficoAnios datos={porAnio.data} />
-          <div className="arv-graf-anio-labels">
+          <BarrasAnios datos={porAnio.data} />
+          <div className="arv-bars-labels">
             {porAnio.data.map((p) => (
               <Link key={p.periodo} to={`/panel/top/palabras?anio=${p.periodo}`}>
                 {p.periodo}
@@ -887,52 +907,25 @@ function Graficos() {
         <span className="line" />
       </div>
       {longitud.loading && <Cargando />}
-      <BubbleLongitud datos={longitud.data} />
+      <IsotypeLongitud datos={longitud.data} />
 
       <div className="arv-graf-divider">
         <span>{t("perfil.completosVsWip")}</span>
         <span className="line" />
       </div>
       {wipCompletos.data && totalCompletosWip > 0 && (
-        <div className="arv-donut-fila">
-          <div className="arv-donut-wrap">
-            <div
-              className="arv-donut"
-              style={{
-                background: `conic-gradient(var(--color-accent) 0 ${pctCompletos}%, var(--color-accent-2-soft) ${pctCompletos}% 100%)`,
-              }}
-            >
-              <div className="arv-donut-inner">
-                <span className="numero">{pctCompletos}%</span>
-                <span className="etiqueta">{t("perfil.completos")}</span>
-              </div>
-            </div>
-            <div className="arv-donut-legend">
-              <span>
-                <i style={{ background: "var(--color-accent)" }} />
-                {completos}
-              </span>
-              <span>
-                <i style={{ background: "var(--color-accent-2-soft)" }} />
-                {wip} {t("perfil.wip")}
-              </span>
-            </div>
-          </div>
+        <div className="arv-mixta-fila">
+          <Recibo completos={completos} wip={wip} />
           {resumen.data && (
-            <div className="arv-racha-card">
-              <span className="etiqueta">
-                {t("perfil.rachaDeLectura")}
-                <br />
-                {t("perfil.lectura")}
-              </span>
-              <div>
-                <div className="numero">{resumen.data.racha_dias}</div>
-                <div className="sub">
-                  {resumen.data.racha_dias === 1 ? t("perfil.diaSeguido") : t("perfil.diasSeguidos")}
-                </div>
-              </div>
-              <BotonLeiHoy marcado={resumen.data.racha_hoy_marcada} onCambio={resumen.reload} />
-            </div>
+            <CalendarioRacha
+              dias={calendario.data}
+              racha={resumen.data.racha_dias}
+              marcadaHoy={resumen.data.racha_hoy_marcada}
+              onCambio={() => {
+                resumen.reload();
+                calendario.reload();
+              }}
+            />
           )}
         </div>
       )}
