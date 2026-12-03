@@ -116,7 +116,7 @@ export function ColeccionDetalle() {
       {fics.error && <ErrorCarga error={fics.error} onReintentar={fics.reload} />}
       {fics.data?.length === 0 && <Vacio>{t("coleccionDetalle.sinFics")}</Vacio>}
 
-      <div className="arv-card" style={seleccionActiva ? { marginBottom: 90 } : undefined}>
+      <div className="arv-lista-revista" style={seleccionActiva ? { marginBottom: 90 } : undefined}>
         {fics.data?.map((fic) => (
           <FilaFicSeleccionable
             key={fic.id}

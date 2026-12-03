@@ -867,6 +867,18 @@ a {
   margin-top: 0;
 }
 
+/* Listas de fics (Buscar, Novedades, Colecciones, Historial de lectura):
+   sin tarjeta blanca de fondo — las filas (.arv-fic-row / .arv-list-item,
+   que ya traen su propio border-bottom) flotan directo sobre el fondo de
+   la pantalla, separadas solo por esa línea fina, estilo índice de revista. */
+.arv-lista-revista {
+  margin-bottom: 14px;
+}
+.arv-lista-revista h2,
+.arv-lista-revista h3 {
+  margin-top: 0;
+}
+
 .arv-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;

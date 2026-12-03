@@ -90,7 +90,7 @@ export function Colecciones() {
     <div>
       {lista.length === 0 && <Vacio>{t("colecciones.sinColecciones")}</Vacio>}
 
-      <div className="arv-card">
+      <div className="arv-lista-revista">
         {lista.length > 1 && (
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 10 }}>
             {reordenando ? (

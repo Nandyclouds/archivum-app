@@ -61,7 +61,7 @@ export function Perfil() {
       <CitaFavorita perfil={perfil} />
       <Graficos />
 
-      <div className="arv-card" style={seleccionActiva ? { marginBottom: 90 } : undefined}>
+      <div className="arv-lista-revista" style={seleccionActiva ? { marginBottom: 90 } : undefined}>
         <h3 style={{ marginBottom: 10 }}>{t("perfil.historialDeLectura")}</h3>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 14 }}>
           <div className="arv-segmentado">

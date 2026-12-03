@@ -47,7 +47,7 @@ export function Novedades() {
 
       {lista.length === 0 && <Vacio>{t("novedades.sinNovedades")}</Vacio>}
 
-      <div className="arv-card" style={seleccionActiva ? { marginBottom: 90 } : undefined}>
+      <div className="arv-lista-revista" style={seleccionActiva ? { marginBottom: 90 } : undefined}>
         {lista.map((n) => (
           <FilaFicSeleccionable
             key={n.id}
