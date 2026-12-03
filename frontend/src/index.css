@@ -1224,6 +1224,38 @@ a {
   cursor: default;
 }
 
+.arv-ao3-estado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.arv-ao3-estado a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+@keyframes arv-girar {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.arv-icon-girando {
+  animation: arv-girar 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arv-icon-girando {
+    animation: none;
+  }
+}
+
 .arv-input {
   width: 100%;
   padding: 10px 14px;
