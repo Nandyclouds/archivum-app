@@ -8,6 +8,7 @@ import { useEmojisPersonalizados } from "../lib/EmojiPersonalizadoContext";
 import { cambiarIdioma } from "../i18n";
 import { clearToken } from "../lib/auth";
 import { aplicarTema, aplicarColorAcento, obtenerTema, obtenerColorAcento } from "../lib/tema";
+import { hayConexionAo3Nativa, conectarAo3Nativo } from "../lib/ao3ConnectNativo";
 
 export function Ajustes() {
   return (
@@ -470,6 +471,7 @@ function CookieSesionAo3({ yo }) {
       <p className="arv-muted" style={{ marginBottom: 10, fontSize: 13 }}>
         {yo.data?.ao3_session_cookie_configurada ? t("perfil.cookieAo3Configurada") : t("perfil.cookieAo3SinConfigurar")}
       </p>
+      <ConectarAo3NativoBoton yo={yo} />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
         <input
           className="arv-input"
@@ -490,6 +492,43 @@ function CookieSesionAo3({ yo }) {
         )}
       </div>
       {error && <p style={{ color: "var(--color-accent)", fontSize: 13, marginTop: 8 }}>{error}</p>}
+    </div>
+  );
+}
+
+// Solo existe dentro de la app nativa de Android (ver mobile/) — en la
+// web/PWA, hayConexionAo3Nativa() da false y este componente no renderiza
+// nada, así que el resto de la pantalla queda exactamente igual.
+function ConectarAo3NativoBoton({ yo }) {
+  const { t } = useTranslation();
+  const [estado, setEstado] = useState("idle"); // idle | conectando | error
+  const [error, setError] = useState("");
+
+  if (!hayConexionAo3Nativa()) return null;
+
+  async function conectar() {
+    setEstado("conectando");
+    setError("");
+    try {
+      const cookie = await conectarAo3Nativo();
+      await api.auth.ao3SessionCookie.actualizar(cookie);
+      yo.reload();
+      setEstado("idle");
+    } catch (err) {
+      setEstado("error");
+      setError(err.message || String(err));
+    }
+  }
+
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <button className="arv-btn" disabled={estado === "conectando"} onClick={conectar}>
+        {estado === "conectando" ? t("perfil.conectarAo3NativoConectando") : t("perfil.conectarAo3Nativo")}
+      </button>
+      <p className="arv-muted" style={{ fontSize: 12, marginTop: 4 }}>
+        {t("perfil.conectarAo3NativoAyuda")}
+      </p>
+      {error && <p style={{ color: "var(--color-accent)", fontSize: 13, marginTop: 4 }}>{error}</p>}
     </div>
   );
 }

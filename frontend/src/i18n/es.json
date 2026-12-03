@@ -503,6 +503,9 @@
     "cookieAo3Configurada": "Cookie guardada.",
     "cookieAo3SinConfigurar": "No cargaste una cookie todavía (no hace falta si el login normal te funciona).",
     "cookieAo3Placeholder": "Valor de la cookie _otwarchive_session",
+    "conectarAo3Nativo": "Conectar con AO3 automáticamente",
+    "conectarAo3NativoConectando": "Abriendo AO3...",
+    "conectarAo3NativoAyuda": "Vas a ver la pantalla de inicio de sesión de AO3 — iniciá sesión ahí normal y después tocá \"Listo\".",
     "borrarCookieAo3": "Borrar cookie"
   }
 }

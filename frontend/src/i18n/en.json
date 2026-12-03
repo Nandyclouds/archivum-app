@@ -503,6 +503,9 @@
     "cookieAo3Configurada": "Cookie saved.",
     "cookieAo3SinConfigurar": "You haven't added a cookie yet (not needed if normal login works for you).",
     "cookieAo3Placeholder": "Value of the _otwarchive_session cookie",
+    "conectarAo3Nativo": "Connect to AO3 automatically",
+    "conectarAo3NativoConectando": "Opening AO3...",
+    "conectarAo3NativoAyuda": "You'll see AO3's login screen — sign in there as usual, then tap \"Done\".",
     "borrarCookieAo3": "Delete cookie"
   }
 }
